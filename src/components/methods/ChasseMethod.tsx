@@ -23,8 +23,10 @@ const ChasseMethod: FC = () => {
   const { activeMethodId } = useCommonMethodsStore();
   const config = store.methodConfigs["chasse"];
   const { deductBets } = store;
-  const methodCapital =
-    useMethodCapitalStore().methodCapital[activeMethodId || ""];
+  const methodCapitalStore = useMethodCapitalStore();
+  const commonMethodsStore = useCommonMethodsStore();
+  const { setBets } = useRouletteStore();
+  const methodCapital = methodCapitalStore.methodCapital[activeMethodId || ""];
 
   // Log pour déboguer les valeurs de methodCapital
   console.log("ChasseMethod - methodCapital:", methodCapital);
@@ -195,6 +197,42 @@ const ChasseMethod: FC = () => {
     phase === "observation"
       ? [...new Set(chasseState.displayedNumbers)]
       : selectedNumbers.slice(0, 3);
+
+  useEffect(() => {
+    if (
+      chasseState.remainingPlayTours === 0 &&
+      phase === "play" &&
+      activeMethodId
+    ) {
+      console.log("Fin de la méthode Chasse - Nettoyage en cours");
+
+      // Nettoyer l'état de la méthode
+      useChasseStore.setState((state) => ({
+        ...state,
+        chasseState: {
+          ...state.chasseState,
+          phase: "finished",
+          selectedNumbers: [], // Effacer les numéros observés
+          remainingPlayTours: 0,
+        },
+      }));
+
+      // Nettoyer les mises
+      deductBets(activeMethodId, []);
+
+      // Finaliser le capital de la méthode
+      methodCapitalStore.finalizeMethodCapital(activeMethodId);
+
+      // Si mode cyclique, préparer la nouvelle instance de la méthode
+      if (commonMethodsStore.cyclicMode) {
+        console.log("Mode cyclique - Préparation nouvelle instance");
+
+        // Réinitialiser la méthode avec le nouveau capital
+        useChasseStore.getState().initializeChasse();
+        methodCapitalStore.initializeMethodCapital(activeMethodId);
+      }
+    }
+  }, [chasseState.remainingPlayTours, phase, activeMethodId]);
 
   return (
     <div className="p-4">

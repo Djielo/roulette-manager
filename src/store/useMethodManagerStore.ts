@@ -1,6 +1,5 @@
 // src/store/useMethodManagerStore.ts
 import { create } from "zustand";
-import { useAppManagerStore } from "./useAppManagerStore";
 import { useChasseStore } from "./useChasseStore";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodCapitalStore } from "./useMethodCapitalStore";
@@ -23,6 +22,9 @@ export const useMethodManagerStore = create<StoreState & StoreActions>(
       const { pendingMethods, cyclicMode } = useCommonMethodsStore.getState();
       const currentIndex = pendingMethods.indexOf(currentMethodId);
 
+      // Finaliser la méthode actuelle
+      useMethodCapitalStore.getState().finalizeMethodCapital(currentMethodId);
+
       // Vérifier si on peut passer à la méthode suivante
       if (currentIndex === -1 || pendingMethods.length === 0) {
         console.log("Aucune méthode suivante disponible");
@@ -40,17 +42,12 @@ export const useMethodManagerStore = create<StoreState & StoreActions>(
         pendingMethods[(currentIndex + 1) % pendingMethods.length];
       console.log(`Transition de ${currentMethodId} vers ${nextMethodId}`);
 
-      // Sauvegarder le capital actuel
-      const currentCapital = useAppManagerStore.getState().capital.current;
-
       // Mettre à jour l'ID de la méthode active
       set({ activeMethodId: nextMethodId });
       useCommonMethodsStore.setState({ activeMethodId: nextMethodId });
 
-      // Initialiser la nouvelle méthode avec le capital actuel
+      // Initialiser la nouvelle méthode
       useMethodCapitalStore.getState().initializeMethodCapital(nextMethodId);
-      useAppManagerStore.getState().setCapital("initial", currentCapital);
-      useAppManagerStore.getState().setCapital("current", currentCapital);
 
       // Initialiser la méthode spécifique
       if (nextMethodId === "chasse") {

@@ -17,6 +17,7 @@ export interface StoreActions {
   updateMethodCapital: (methodId: string, current: number) => void;
   deductBets: (methodId: string, bets: { amount: number }[]) => void;
   creditWin: (methodId: string, betAmount: number) => void;
+  finalizeMethodCapital: (methodId: string) => void;
   reset: () => void;
 }
 
@@ -111,6 +112,33 @@ export const useMethodCapitalStore = create<StoreState & StoreActions>(
             [methodId]: {
               ...methodCapital,
               current: newCurrent,
+            },
+          },
+        };
+      });
+    },
+
+    finalizeMethodCapital: (methodId) => {
+      set((state) => {
+        const methodCapital = state.methodCapital[methodId];
+        if (!methodCapital) return state;
+
+        const finalCapital = formatNumber(methodCapital.current);
+        console.log(
+          `Finalisation du capital pour ${methodId}: ${finalCapital}€`
+        );
+
+        // Mettre à jour les capitaux du manager
+        useAppManagerStore.getState().setCapital("initial", finalCapital);
+        useAppManagerStore.getState().setCapital("current", finalCapital);
+
+        return {
+          methodCapital: {
+            ...state.methodCapital,
+            [methodId]: {
+              ...methodCapital,
+              current: finalCapital,
+              validated: finalCapital,
             },
           },
         };
