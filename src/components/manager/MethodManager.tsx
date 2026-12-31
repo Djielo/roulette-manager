@@ -157,7 +157,7 @@ const MethodManager: FC = () => {
         <div className="flex flex-wrap justify-between gap-2">
           <div className="flex gap-2">
             <button
-              className={`bg-roulette-green text-white px-4 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold ${
+              className={`bg-roulette-green text-white px-4 court:px-3 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold ${
                 sessionLocked ? "opacity-50 cursor-not-allowed" : ""
               }`}
               onClick={togglePlay}
@@ -166,18 +166,18 @@ const MethodManager: FC = () => {
               Démarrer
             </button>
             <button
-              className="bg-gray-700 text-white px-4 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold"
+              className="bg-gray-700 text-white px-4 court:px-3 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold"
               onClick={reset}
             >
               Réinitialiser
             </button>
           </div>
           <button
-            className="bg-roulette-navy text-white px-4 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold disabled:opacity-50 disabled:cursor-not-allowed"
+            className="bg-roulette-navy text-white px-4 court:px-3 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={() => setMethodsModalOpen(true)}
             disabled={sessionLocked}
           >
-            Gérer les méthodes
+            Sélectionner les méthodes
           </button>
         </div>
       </div>
