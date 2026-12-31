@@ -6,6 +6,10 @@ export default {
   ],
   theme: {
     extend: {
+      screens: {
+        // Écrans peu hauts : espacements réduits pour tout voir sans défiler
+        court: { raw: '(max-height: 880px)' },
+      },
       colors: {
         'roulette-navy': '#1a1f3c',
         'roulette-gold': '#ffd700',

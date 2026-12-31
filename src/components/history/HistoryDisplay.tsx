@@ -18,7 +18,7 @@ const HistoryDisplay: FC = () => {
 
     return (
       <div
-        className={`${bgColor} w-10 h-10 flex items-center justify-center text-white border rounded-full`}
+        className={`${bgColor} w-10 h-10 court:w-8 court:h-8 court:text-sm flex items-center justify-center text-white border rounded-full`}
       >
         {formatRouletteNumber(number)}
       </div>
@@ -26,7 +26,7 @@ const HistoryDisplay: FC = () => {
   };
 
   return (
-    <div className="h-48 overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-roulette-gold/80">
+    <div className="h-full overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-roulette-gold/80">
       <div className="flex flex-wrap gap-1">
         {[...history].reverse().map((spin, index) => (
           <div key={history.length - index}>{renderNumber(spin.number)}</div>

@@ -28,9 +28,9 @@ const ChasseMethod: FC = () => {
       : selectedNumbers;
 
   return (
-    <div className="p-4">
+    <div className="p-4 court:p-1">
       {/* En-tête avec phase, tours restants et capital */}
-      <div className="mb-4 text-center">
+      <div className="mb-4 court:mb-1 text-center">
         <div className="text-roulette-gold text-xl">
           Phase :{" "}
           {phase === "observation"
@@ -49,12 +49,12 @@ const ChasseMethod: FC = () => {
       {/* Affichage des numéros */}
       <div className="space-y-4">
         <div>
-          <div className="text-white/70 mb-2">Numéros observés :</div>
-          <div className="grid grid-cols-6 gap-2">
+          <div className="text-white/70 mb-2 court:mb-1">Numéros observés :</div>
+          <div className="grid grid-cols-12 gap-2 court:gap-1">
             {numbersToDisplay.map((number) => (
               <button
                 key={number}
-                className={`p-2 text-center border border-roulette-gold/30 rounded transition-colors duration-200 font-bold ${getButtonColor(
+                className={`py-2 court:py-1 text-center border border-roulette-gold/30 rounded transition-colors duration-200 font-bold ${getButtonColor(
                   number
                 )}`}
               >

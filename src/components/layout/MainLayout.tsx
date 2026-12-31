@@ -11,10 +11,10 @@ const MainLayout: FC<MainLayoutProps> = ({ children }) => {
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   return (
-    <div className="min-h-screen bg-roulette-navy">
+    <div className="min-h-screen lg:h-screen flex flex-col bg-roulette-navy">
       <Alert />
       <header className="border-b border-roulette-gold/30">
-        <div className="flex items-center justify-between py-4 px-4">
+        <div className="flex items-center justify-between py-4 court:py-2 px-4">
           <h1 className="text-2xl font-bold text-roulette-gold">Gestionnaire de Méthodes Roulette</h1>
           <button
             onClick={() => setSettingsOpen(true)}
@@ -26,7 +26,7 @@ const MainLayout: FC<MainLayoutProps> = ({ children }) => {
           </button>
         </div>
       </header>
-      <main className="max-w-full max-h-max py-4 px-4">
+      <main className="flex-1 min-h-0 py-4 court:py-3 px-4">
         {children}
       </main>
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}

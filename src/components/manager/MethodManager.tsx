@@ -31,11 +31,11 @@ const MethodManager: FC = () => {
   } = useRouletteStore();
 
   return (
-    <div className="flex flex-col h-full gap-4">
-      <div className="border-2 border-roulette-gold/30 p-4 rounded-lg">
+    <div className="flex flex-col h-full gap-4 court:gap-3">
+      <div className="border-2 border-roulette-gold/30 p-4 court:p-3 rounded-lg">
         {/* Capital */}
-        <div className="mb-4">
-          <h3 className="font-semibold mb-2 text-roulette-gold">
+        <div className="mb-4 court:mb-2">
+          <h3 className="font-semibold mb-2 court:mb-1 text-roulette-gold">
             Gestion du Capital
           </h3>
           <div className="grid grid-cols-3 gap-4">
@@ -54,7 +54,7 @@ const MethodManager: FC = () => {
               <label className="block text-roulette-gold/80 text-sm">
                 Capital Actuel:
               </label>
-              <div className="p-2 bg-roulette-navy border border-roulette-gold/30 rounded text-white">
+              <div className="p-2 court:p-1 bg-roulette-navy border border-roulette-gold/30 rounded text-white">
                 {capital.current.toFixed(2)}€
               </div>
             </div>
@@ -62,7 +62,7 @@ const MethodManager: FC = () => {
               <label className="block text-roulette-gold/80 text-sm">
                 Évolution:
               </label>
-              <div className="p-2 bg-roulette-navy border border-roulette-gold/30 rounded text-white">
+              <div className="p-2 court:p-1 bg-roulette-navy border border-roulette-gold/30 rounded text-white">
                 <span
                   className={
                     capital.evolution.amount >= 0
@@ -80,8 +80,8 @@ const MethodManager: FC = () => {
         </div>
 
         {/* Contrôles */}
-        <div className="mb-4">
-          <h3 className="font-semibold mb-2 text-roulette-gold">
+        <div className="mb-4 court:mb-2">
+          <h3 className="font-semibold mb-2 court:mb-1 text-roulette-gold">
             Gestion de la sécurité
           </h3>
           <div className="grid grid-cols-3 gap-4">
@@ -120,9 +120,9 @@ const MethodManager: FC = () => {
           </div>
         </div>
 
-        <div className="mb-4">
+        <div className="mb-4 court:mb-2">
           <div className="flex justify-between">
-            <h3 className="font-semibold mb-2 text-roulette-gold">
+            <h3 className="font-semibold mb-2 court:mb-1 text-roulette-gold">
               Gestion de la session
             </h3>
             {isPlaying && (
@@ -132,7 +132,7 @@ const MethodManager: FC = () => {
               </span>
             )}
           </div>
-          <div className="bg-roulette-roi/30 border border-roulette-gold/30 rounded-lg p-4 space-y-2">
+          <div className="bg-roulette-roi/30 border border-roulette-gold/30 rounded-lg p-4 court:p-2 space-y-2 court:space-y-1">
             {getSortedMethods().map((method: Method) => (
               <div
                 key={method.id}
@@ -157,7 +157,7 @@ const MethodManager: FC = () => {
         <div className="flex justify-between gap-2">
           <div className="flex gap-2">
             <button
-              className={`bg-roulette-green text-white px-4 py-2 rounded border border-roulette-gold/30 hover:border-roulette-gold ${
+              className={`bg-roulette-green text-white px-4 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold ${
                 sessionLocked ? "opacity-50 cursor-not-allowed" : ""
               }`}
               onClick={togglePlay}
@@ -166,14 +166,14 @@ const MethodManager: FC = () => {
               Démarrer
             </button>
             <button
-              className="bg-gray-700 text-white px-4 py-2 rounded border border-roulette-gold/30 hover:border-roulette-gold"
+              className="bg-gray-700 text-white px-4 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold"
               onClick={reset}
             >
               Réinitialiser
             </button>
           </div>
           <button
-            className="bg-roulette-navy text-white px-4 py-2 rounded border border-roulette-gold/30 hover:border-roulette-gold disabled:opacity-50 disabled:cursor-not-allowed"
+            className="bg-roulette-navy text-white px-4 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={() => setMethodsModalOpen(true)}
             disabled={sessionLocked}
           >
@@ -183,10 +183,10 @@ const MethodManager: FC = () => {
       </div>
 
       {/* Section historique et stats */}
-      <div className="border-2 border-roulette-gold/30 p-4 rounded-lg flex-1 flex flex-col">
-        <div className="flex gap-4 mb-4">
+      <div className="border-2 border-roulette-gold/30 p-4 court:p-3 rounded-lg flex-1 min-h-0 flex flex-col">
+        <div className="flex gap-4 mb-4 court:mb-2">
           <button
-            className={`text-roulette-gold/80 px-4 py-2 ${
+            className={`text-roulette-gold/80 px-2 py-2 court:py-1 text-sm whitespace-nowrap ${
               activeTab === "history" ? "border-b-2 border-roulette-gold" : ""
             }`}
             onClick={() => setActiveTab("history")}
@@ -194,7 +194,7 @@ const MethodManager: FC = () => {
             Historique
           </button>
           <button
-            className={`text-roulette-gold/80 px-4 py-2 ${
+            className={`text-roulette-gold/80 px-2 py-2 court:py-1 text-sm whitespace-nowrap ${
               activeTab === "stats" ? "border-b-2 border-roulette-gold" : ""
             }`}
             onClick={() => setActiveTab("stats")}
@@ -202,7 +202,7 @@ const MethodManager: FC = () => {
             Statistiques des méthodes
           </button>
           <button
-            className={`text-roulette-gold/80 px-4 py-2 ${
+            className={`text-roulette-gold/80 px-2 py-2 court:py-1 text-sm whitespace-nowrap ${
               activeTab === "trends" ? "border-b-2 border-roulette-gold" : ""
             }`}
             onClick={() => setActiveTab("trends")}
@@ -211,7 +211,7 @@ const MethodManager: FC = () => {
           </button>
         </div>
 
-        <div className="bg-roulette-roi p-4 rounded flex-1">
+        <div className="bg-roulette-roi p-4 court:p-2 rounded flex-1 min-h-0">
           {activeTab === "history" && <HistoryDisplay />}
           {activeTab === "stats" && (
             <div className="text-white">Statistiques des méthodes</div>

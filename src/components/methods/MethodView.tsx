@@ -50,18 +50,18 @@ const MethodView: FC = () => {
   const showSDCMethod = activeMethod?.id === "sdc";
 
   return (
-    <div className="h-full p-4 flex flex-col">
+    <div className="h-full p-4 court:p-3 flex flex-col">
       {/* En-tête méthode */}
-      <div className="mb-4 border-b border-roulette-gold/30 pb-4">
+      <div className="mb-4 court:mb-2 border-b border-roulette-gold/30 pb-4 court:pb-2">
         <div className="text-roulette-gold text-xl">
           {activeMethod?.name || "Sélectionnez une méthode"}
         </div>
       </div>
 
       {/* Section principale */}
-      <div className="flex gap-4 flex-1 border-b-2 border-roulette-gold/30">
+      <div className="flex gap-4 flex-1 min-h-0 border-b-2 border-roulette-gold/30">
         {/* Bloc gauche */}
-        <div className="flex-1">
+        <div className="flex-1 overflow-y-auto">
           {/* Zone de la méthode active - utiliser des conditions pour afficher/masquer */}
           {showChasseMethod && <MemoizedChasseMethod />}
           {showSDCMethod && <MemoizedSDCMethod />}
@@ -69,8 +69,8 @@ const MethodView: FC = () => {
 
         {/* Capitaux à droite */}
         <div className="w-36">
-          <div className="flex flex-col gap-2">
-            <div className="bg-roulette-roi p-2 rounded-lg">
+          <div className="flex flex-col gap-2 court:gap-1">
+            <div className="bg-roulette-roi p-2 court:p-1 rounded-lg">
               <div className="text-sm text-roulette-gold/80">
                 Capital Initial
               </div>
@@ -84,7 +84,7 @@ const MethodView: FC = () => {
                   : "N/A"}
               </div>
             </div>
-            <div className="bg-roulette-roi p-2 rounded-lg">
+            <div className="bg-roulette-roi p-2 court:p-1 rounded-lg">
               <div className="text-sm text-roulette-gold/80">
                 Capital Actuel
               </div>
@@ -102,7 +102,7 @@ const MethodView: FC = () => {
                   : "N/A"}
               </div>
             </div>
-            <div className="bg-roulette-roi p-2 rounded-lg">
+            <div className="bg-roulette-roi p-2 court:p-1 rounded-lg">
               <div className="text-sm text-roulette-gold/80">Évolution</div>
               <div
                 className={`${

@@ -23,7 +23,7 @@ const RouletteTable: FC = () => {
       key={number}
       className={`${getNumberColor(
         number
-      )} text-white p-4 flex items-center justify-center cursor-pointer hover:opacity-80`}
+      )} text-white py-[clamp(0.4rem,1.7vh,1rem)] flex items-center justify-center cursor-pointer hover:opacity-80`}
       onClick={() => addSpin(number as RouletteNumber)}
     >
       {formatRouletteNumber(number)}
@@ -33,7 +33,7 @@ const RouletteTable: FC = () => {
   const renderText = (text: string, color = "green") => (
     <div
       key={text}
-      className={`bg-roulette-${color} text-white p-4 text-center`}
+      className={`bg-roulette-${color} text-white py-[clamp(0.4rem,1.7vh,1rem)] flex items-center justify-center`}
     >
       {text}
     </div>
