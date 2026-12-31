@@ -3,7 +3,6 @@ import { MethodEngine } from "../methods/types";
 import { ChasseMethodState, chasseActions } from "../types/methods/chasse";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodConfigStore } from "./useMethodConfigStore";
-import { useSettingsStore } from "./useSettingsStore";
 
 export interface StoreState {
   chasseState: ChasseMethodState;
@@ -67,10 +66,6 @@ export const useChasseStore = create<StoreState & StoreActions>((set) => ({
   },
 }));
 
-// Le 00 ne se joue pas sur une table à un seul zéro
-export const getPlayedNumbers = (numbers: number[], doubleZero: boolean) =>
-  numbers.filter((number) => doubleZero || number !== 37);
-
 export const chasseEngine: MethodEngine = {
   start: () => useChasseStore.getState().initializeChasse(),
   getBets: () => {
@@ -79,8 +74,7 @@ export const chasseEngine: MethodEngine = {
     const { betUnit } = useMethodConfigStore
       .getState()
       .getMethodConfig("chasse");
-    const { doubleZero } = useSettingsStore.getState();
-    return getPlayedNumbers(selectedNumbers, doubleZero).map((value) => ({
+    return selectedNumbers.map((value) => ({
       type: "number",
       value,
       amount: betUnit,
@@ -96,6 +90,7 @@ export const chasseEngine: MethodEngine = {
     const { chasseState, updateChasseState } = useChasseStore.getState();
     if (chasseState.phase === "observation") updateChasseState();
   },
+  getMaxBets: () => 3,
   isFinished: () =>
     useChasseStore.getState().chasseState.phase === "finished",
 };

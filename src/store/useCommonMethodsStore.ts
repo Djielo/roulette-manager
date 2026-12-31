@@ -9,7 +9,6 @@ import { useMethodManagerStore } from "./useMethodManagerStore";
 interface SpinHistory {
   number: RouletteNumber;
   timestamp: number;
-  methodId: string | null;
 }
 
 type Stats = Record<string, MethodStats>;
@@ -19,16 +18,18 @@ export interface StoreState {
   stats: Stats; // Toutes sessions confondues, jamais effacées
   sessionStats: Stats; // Session en cours, ou dernière session
   methods: Method[];
-  activeMethodId: string | null;
   cyclicMode: boolean;
+  semiAuto: boolean; // Le logiciel lance les méthodes dès qu'elles sont prêtes
+  maxRunning: number; // Semi-automatique : méthodes en même temps, au maximum
   pendingMethods: string[]; // Méthodes choisies, dans leur ordre de passage
 }
 
 export interface StoreActions {
   addSpin: (number: RouletteNumber) => void;
   recordGame: (methodId: string, result: number) => void;
-  setActiveMethod: (id: string | null) => void;
   toggleCyclicMode: () => void;
+  setSemiAuto: (value: boolean) => void;
+  setMaxRunning: (value: number) => void;
   reorderMethods: (startIndex: number, endIndex: number) => void;
   setPendingMethods: (methods: string[]) => void;
   getSortedMethods: () => Method[];
@@ -46,8 +47,9 @@ const DEFAULT_STATE: StoreState = {
   stats: {},
   sessionStats: {},
   methods: DEFAULT_METHODS,
-  activeMethodId: null,
   cyclicMode: true,
+  semiAuto: false,
+  maxRunning: 2,
   pendingMethods: [],
 };
 
@@ -72,8 +74,7 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
 
     addSpin: (number) => {
       const app = useAppManagerStore.getState();
-      const { activeMethodId } = get();
-      if (!app.isPlaying || !activeMethodId) {
+      if (!app.isPlaying) {
         app.showError("Vous devez démarrer le jeu avant de pouvoir jouer");
         return;
       }
@@ -84,13 +85,10 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
       }
 
       set((state) => ({
-        history: [
-          ...state.history,
-          { number, timestamp: Date.now(), methodId: activeMethodId },
-        ],
+        history: [...state.history, { number, timestamp: Date.now() }],
       }));
 
-      useMethodManagerStore.getState().playNumber(activeMethodId, number);
+      useMethodManagerStore.getState().playNumber(number);
     },
 
     // Une partie de la méthode est terminée : résultat en euros
@@ -100,11 +98,12 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
         sessionStats: addGame(sessionStats, methodId, result),
       })),
 
-    setActiveMethod: (id) => set({ activeMethodId: id }),
-
     toggleCyclicMode: () => {
       set((state) => ({ cyclicMode: !state.cyclicMode }));
     },
+
+    setSemiAuto: (semiAuto) => set({ semiAuto }),
+    setMaxRunning: (maxRunning) => set({ maxRunning }),
 
     reorderMethods: (startIndex, endIndex) => {
       set((state) => {

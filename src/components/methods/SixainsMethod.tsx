@@ -4,25 +4,27 @@ import {
   getSixainBet,
   useSixainsStore,
 } from "../../store/useSixainsStore";
+import PanelHeader from "./PanelHeader";
 import SixainCard from "./SixainCard";
+import SixainGrid from "./SixainGrid";
+import { PanelProps } from "./types";
 
-const SixainsMethod: FC = () => {
+const SixainsMethod: FC<PanelProps> = ({ compact }) => {
   const games = useSixainsStore((state) => state.games);
-  const playing = games.filter((game) => game.coup > 0).length;
+  const playing = games.filter((game) => game.coup > 0);
+  const displayed = compact ? playing : games;
 
   return (
-    <div className="p-4 court:p-1">
-      <div className="mb-4 court:mb-1 text-center">
-        <div className="text-roulette-gold text-xl">
-          Phase : {playing > 0 ? "Jeu" : "Observation"}
-        </div>
-        <div className="text-white/70">
-          Un sixain est joué après {ABSENCE_TO_PLAY} tours sans sortir
-        </div>
-      </div>
+    <div className={compact ? "" : "p-4 court:p-1"}>
+      <PanelHeader
+        compact={compact}
+        phase={playing.length > 0 ? "Jeu" : "Observation"}
+      >
+        Un sixain est joué après {ABSENCE_TO_PLAY} tours sans sortir
+      </PanelHeader>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 court:gap-1">
-        {games.map((game) => (
+      <SixainGrid compact={compact}>
+        {displayed.map((game) => (
           <SixainCard
             key={game.sixain}
             sixain={game.sixain}
@@ -33,7 +35,7 @@ const SixainsMethod: FC = () => {
             balance={game.balance}
           />
         ))}
-      </div>
+      </SixainGrid>
     </div>
   );
 };

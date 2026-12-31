@@ -4,22 +4,27 @@ import { getEngine } from "../methods";
 import { getWinnings } from "../methods/bets";
 import { Bet } from "../methods/types";
 import { useAppManagerStore } from "./useAppManagerStore";
-import { useCommonMethodsStore } from "./useCommonMethodsStore";
+import { NO_STATS, useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodCapitalStore } from "./useMethodCapitalStore";
 
-export interface StoreState {
+// Une méthode en jeu
+export interface RunningMethod {
+  methodId: string;
   bets: Bet[]; // Mises posées pour le prochain numéro
   playedTours: number; // Tours misés dans la partie en cours
+}
+
+export interface StoreState {
+  running: RunningMethod[]; // Une seule en manuel, plusieurs en semi-automatique
+  waiting: string[]; // Semi-automatique : prêtes, mais sans place libre
   isCatchingUp: boolean; // On note des numéros sortis sans avoir misé
 }
 
 export interface StoreActions {
-  startFirstMethod: () => void;
-  finishGame: () => void;
+  startSession: () => void;
+  finishGames: () => void;
   toggleCatchUp: () => void;
-  replaceBets: () => void;
-  switchToNextMethod: (currentMethodId: string) => void;
-  playNumber: (methodId: string, number: number) => void;
+  playNumber: (number: number) => void;
 }
 
 // Gagné ou perdu par la méthode depuis le début de sa partie
@@ -30,110 +35,149 @@ const getResult = (methodId: string): number => {
 };
 
 const DEFAULT_STATE: StoreState = {
-  bets: [],
-  playedTours: 0,
+  running: [],
+  waiting: [],
   isCatchingUp: false,
 };
 
 export const useMethodManagerStore = create<StoreState & StoreActions>(
   (set, get) => {
-    const placeBets = (methodId: string) => {
-      const bets = getEngine(methodId).getBets();
-      set({ bets });
-      if (!useMethodCapitalStore.getState().deductBets(methodId, bets)) {
+    const placeBets = () => {
+      const running = get().running.map((game) => ({
+        ...game,
+        bets: getEngine(game.methodId).getBets(),
+      }));
+      set({ running });
+      const { deductBets } = useMethodCapitalStore.getState();
+      if (!running.every((game) => deductBets(game.methodId, game.bets))) {
         useAppManagerStore.getState().stopSession("capital");
       }
     };
 
+    const takeBetsBack = () => {
+      const { refundBets } = useMethodCapitalStore.getState();
+      get().running.forEach((game) => refundBets(game.methodId));
+      set({ running: get().running.map((game) => ({ ...game, bets: [] })) });
+    };
+
     const startMethod = (methodId: string) => {
-      set({ playedTours: 0 });
-      useCommonMethodsStore.getState().setActiveMethod(methodId);
       useMethodCapitalStore.getState().initializeMethodCapital(methodId);
       getEngine(methodId).start();
-      placeBets(methodId);
+      set({ running: [...get().running, { methodId, bets: [], playedTours: 0 }] });
+    };
+
+    // Fin d'une partie : résultat compté, méthode retirée du jeu
+    const finishGame = ({ methodId, playedTours }: RunningMethod) => {
+      useMethodCapitalStore.getState().refundBets(methodId);
+      // Une partie arrêtée avant la première mise jouée ne compte pas
+      if (playedTours > 0) {
+        useCommonMethodsStore
+          .getState()
+          .recordGame(methodId, getResult(methodId));
+      }
+      set({ running: get().running.filter((g) => g.methodId !== methodId) });
+    };
+
+    // Manuel : méthode suivante dans l'ordre choisi, ou retour à la première
+    const startNextMethod = (previousId: string) => {
+      const { pendingMethods, cyclicMode } = useCommonMethodsStore.getState();
+      const index = pendingMethods.indexOf(previousId);
+      const next =
+        pendingMethods[index + 1] ?? (cyclicMode ? pendingMethods[0] : null);
+
+      if (next) startMethod(next);
+      else useAppManagerStore.getState().stopSession("methodsDone");
+    };
+
+    // Semi-automatique : les places libres vont aux méthodes prêtes à miser.
+    // D'abord celle qui a le moins joué dans la session, puis celle qui demande
+    // le moins de mises.
+    const startReadyMethods = () => {
+      const { pendingMethods, maxRunning, sessionStats } =
+        useCommonMethodsStore.getState();
+      const isRunning = (id: string) =>
+        get().running.some((game) => game.methodId === id);
+      const countGames = (id: string) => {
+        const { wins, losses, draws } = sessionStats[id] ?? NO_STATS;
+        return wins + losses + draws;
+      };
+
+      const ready = pendingMethods
+        .filter((id) => !isRunning(id))
+        .map((id) => {
+          getEngine(id).start(); // Relit les derniers numéros sortis
+          return {
+            id,
+            games: countGames(id),
+            bets: getEngine(id).getBets().length,
+          };
+        })
+        .filter(({ bets }) => bets > 0)
+        .sort((a, b) => a.games - b.games || a.bets - b.bets)
+        .map(({ id }) => id);
+
+      const free = Math.max(0, maxRunning - get().running.length);
+      ready.slice(0, free).forEach(startMethod);
+      set({ waiting: ready.slice(free) });
     };
 
     return {
       ...DEFAULT_STATE,
 
-      startFirstMethod: () => {
-        startMethod(useCommonMethodsStore.getState().pendingMethods[0]);
+      startSession: () => {
+        set(DEFAULT_STATE);
+        const { semiAuto, pendingMethods } = useCommonMethodsStore.getState();
+        if (semiAuto) return; // Rien à jouer avant les premiers numéros
+        startMethod(pendingMethods[0]);
+        placeBets();
       },
 
-      // Fin de la partie en cours : mises rendues, résultat compté, panneau vidé
-      finishGame: () => {
-        const { activeMethodId, recordGame, setActiveMethod } =
-          useCommonMethodsStore.getState();
-        if (!activeMethodId) return;
-
-        useMethodCapitalStore.getState().refundBets(activeMethodId);
-        // Une partie arrêtée avant la première mise jouée ne compte pas
-        if (get().playedTours > 0) {
-          recordGame(activeMethodId, getResult(activeMethodId));
-        }
-        set({ bets: [], isCatchingUp: false });
-        setActiveMethod(null);
+      // Fin de session : toutes les parties s'arrêtent, mises rendues
+      finishGames: () => {
+        get().running.forEach(finishGame);
+        set(DEFAULT_STATE);
       },
 
       // Numéros manqués : mises reprises le temps de les noter, puis reposées
       toggleCatchUp: () => {
-        const { activeMethodId } = useCommonMethodsStore.getState();
-        if (!activeMethodId) return;
         const isCatchingUp = !get().isCatchingUp;
         set({ isCatchingUp });
         if (isCatchingUp) {
-          useMethodCapitalStore.getState().refundBets(activeMethodId);
-          set({ bets: [] });
-        } else {
-          placeBets(activeMethodId);
+          takeBetsBack();
+          return;
         }
+        if (useCommonMethodsStore.getState().semiAuto) startReadyMethods();
+        placeBets();
       },
 
-      // Changement de table : les mises sont reprises puis reposées
-      replaceBets: () => {
-        const { activeMethodId } = useCommonMethodsStore.getState();
-        if (!activeMethodId || get().isCatchingUp) return;
-        useMethodCapitalStore.getState().refundBets(activeMethodId);
-        placeBets(activeMethodId);
-      },
-
-      // Méthode suivante dans l'ordre choisi ; en mode cyclique, on repart du début
-      switchToNextMethod: (currentMethodId) => {
-        get().finishGame();
-        const { pendingMethods, cyclicMode } = useCommonMethodsStore.getState();
-        const index = pendingMethods.indexOf(currentMethodId);
-        const next =
-          pendingMethods[index + 1] ?? (cyclicMode ? pendingMethods[0] : null);
-
-        if (next) startMethod(next);
-        else useAppManagerStore.getState().stopSession("methodsDone");
-      },
-
-      // Un numéro est sorti : on règle les mises, puis la méthode avance
-      playNumber: (methodId, number) => {
-        const { bets, playedTours, isCatchingUp } = get();
-        const engine = getEngine(methodId);
-        if (isCatchingUp) {
-          engine.observe();
+      // Un numéro est sorti : on règle les mises, puis les méthodes avancent
+      playNumber: (number) => {
+        if (get().isCatchingUp) {
+          get().running.forEach((game) => getEngine(game.methodId).observe());
           return;
         }
 
-        if (bets.length > 0) {
-          useMethodCapitalStore
-            .getState()
-            .settleBets(methodId, getWinnings(bets, number));
-          set({ playedTours: playedTours + 1 });
-        }
-        engine.next(number);
+        const { settleBets } = useMethodCapitalStore.getState();
+        const running = get().running.map((game) => {
+          if (game.bets.length === 0) return game;
+          settleBets(game.methodId, getWinnings(game.bets, number));
+          return { ...game, bets: [], playedTours: game.playedTours + 1 };
+        });
+        set({ running });
+        running.forEach((game) => getEngine(game.methodId).next(number));
 
         if (useAppManagerStore.getState().checkLimits()) return;
 
-        // Dès que la méthode est en bénéfice, on passe à la suivante
-        if (getResult(methodId) > 0 || engine.isFinished?.()) {
-          get().switchToNextMethod(methodId);
-        } else {
-          placeBets(methodId);
-        }
+        // Une méthode s'arrête dès qu'elle est en bénéfice, les autres continuent
+        const finished = running.filter(
+          ({ methodId }) =>
+            getResult(methodId) > 0 || getEngine(methodId).isFinished?.()
+        );
+        finished.forEach(finishGame);
+
+        if (useCommonMethodsStore.getState().semiAuto) startReadyMethods();
+        else if (finished.length > 0) startNextMethod(finished[0].methodId);
+        placeBets();
       },
     };
   }

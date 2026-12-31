@@ -6,7 +6,8 @@ import { formatRouletteNumber, isRed } from "../../utils/rouletteUtils";
 import BetsOverlay from "./BetsOverlay";
 
 const RouletteTable: FC = () => {
-  const { bets, addSpin } = useRouletteStore();
+  const { running, addSpin } = useRouletteStore();
+  const bets = running.flatMap((game) => game.bets);
   const zeros = getZeros(useSettingsStore((state) => state.doubleZero));
 
   const renderNumber = (number: number) => (

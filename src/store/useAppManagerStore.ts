@@ -200,7 +200,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       });
 
       get().runTimer();
-      useMethodManagerStore.getState().startFirstMethod();
+      useMethodManagerStore.getState().startSession();
     },
 
     // Chronomètre calé sur l'heure de fin, même après une coupure
@@ -274,7 +274,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       if (!isPlaying) return;
       clearInterval(timerId);
 
-      useMethodManagerStore.getState().finishGame();
+      useMethodManagerStore.getState().finishGames();
 
       // Déverrouiller : réglages modifiables et nouvelle session possible
       set({

@@ -76,6 +76,11 @@ const fill = (games: SdcGame[]): SdcStore => {
 };
 
 export const sdcEngine: MethodEngine = {
+  // Plusieurs sixains peuvent partager une douzaine ou une colonne
+  getMaxBets: () => {
+    const { maxSixains } = getConfig();
+    return maxSixains + 2 * Math.min(maxSixains, 3);
+  },
   start: () => useSdcStore.setState(fill([])),
   observe: () => useSdcStore.setState(fill(useSdcStore.getState().games)),
   getBets: () => useSdcStore.getState().games.flatMap(getSdcBets),

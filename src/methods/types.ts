@@ -11,5 +11,6 @@ export interface MethodEngine {
   getBets: () => Bet[]; // Mises du prochain tour, vide en observation
   next: (number: number) => void; // Un numéro vient de sortir
   observe: () => void; // Un numéro est sorti sans être joué
+  getMaxBets: () => number; // Emplacements à couvrir au maximum par tour
   isFinished?: () => boolean; // Fin propre à la méthode, même sans bénéfice
 }

@@ -73,6 +73,7 @@ const settle = (game: SixainGame, number: number): SixainGame => {
 };
 
 export const sixainsEngine: MethodEngine = {
+  getMaxBets: () => 6,
   start: () =>
     useSixainsStore.setState({
       games: [1, 2, 3, 4, 5, 6].map((sixain) =>

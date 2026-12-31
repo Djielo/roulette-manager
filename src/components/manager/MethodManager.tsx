@@ -36,7 +36,8 @@ const MethodManager: FC = () => {
     pauseRemaining,
     pause,
     endPause,
-    activeMethodId,
+    running,
+    waiting,
     pendingMethods,
     getSortedMethods,
   } = useRouletteStore();
@@ -170,12 +171,15 @@ const MethodManager: FC = () => {
                   className={`w-3 h-3 rounded-full border ${
                     !pendingMethods.includes(method.id)
                       ? "border-red-500 bg-red-900/20"
-                      : isPlaying && method.id === activeMethodId
+                      : running.some((game) => game.methodId === method.id)
                       ? "border-green-500 bg-green-400"
                       : "border-green-500 bg-green-900/20"
                   }`}
                 />
                 <span>{method.name}</span>
+                {waiting.includes(method.id) && (
+                  <span className="text-white/50">prête, attend une place</span>
+                )}
               </div>
             ))}
           </div>

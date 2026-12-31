@@ -18,16 +18,22 @@ export interface StoreActions {
 
 export const useMethodCapitalStore = create<StoreState & StoreActions>(
   (set, get) => {
-    // Seul endroit où l'argent bouge : la méthode et le gestionnaire restent d'accord
-    const update = (methodId: string, current: number, stake: number) => {
+    // Seul endroit où l'argent bouge : la méthode et le gestionnaire restent
+    // d'accord, même quand plusieurs méthodes jouent en même temps
+    const update = (methodId: string, change: number, stake: number) => {
       const capital = get().methodCapital[methodId];
+      const app = useAppManagerStore.getState();
       set((state) => ({
         methodCapital: {
           ...state.methodCapital,
-          [methodId]: { ...capital, current: round(current), stake },
+          [methodId]: {
+            ...capital,
+            current: round(capital.current + change),
+            stake,
+          },
         },
       }));
-      useAppManagerStore.getState().setCapital("current", round(current));
+      app.setCapital("current", round(app.capital.current + change));
     };
 
     return {
@@ -48,22 +54,21 @@ export const useMethodCapitalStore = create<StoreState & StoreActions>(
       deductBets: (methodId, bets) => {
         const capital = get().methodCapital[methodId];
         const total = round(bets.reduce((sum, bet) => sum + bet.amount, 0));
-        if (!capital || total > capital.current) return false;
-        update(methodId, capital.current - total, total);
+        const available = useAppManagerStore.getState().capital.current;
+        if (!capital || total > available) return false;
+        update(methodId, -total, total);
         return true;
       },
 
       // Le numéro est sorti : les gains, mises gagnantes comprises, sont versés
       settleBets: (methodId, winnings) => {
         const capital = get().methodCapital[methodId];
-        if (capital) update(methodId, capital.current + winnings, 0);
+        if (capital) update(methodId, winnings, 0);
       },
 
       refundBets: (methodId) => {
         const capital = get().methodCapital[methodId];
-        if (capital?.stake) {
-          update(methodId, capital.current + capital.stake, 0);
-        }
+        if (capital?.stake) update(methodId, capital.stake, 0);
       },
 
       reset: () => set({ methodCapital: {} }),

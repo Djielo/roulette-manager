@@ -1,6 +1,7 @@
 import { FC } from 'react'
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd'
 
+import { getEngine } from '../../methods'
 import { Method } from '../../types/methodsTypes'
 import { useRouletteStore } from '../../store/useRouletteStore'
 
@@ -80,6 +81,9 @@ const MethodsList: FC<MethodsListProps> = ({ onConfigure }) => {
                         className="rounded border-roulette-gold/30"
                       />
                       <span>{method.name}</span>
+                      <span className="text-white/50 text-sm">
+                        jusqu'à {getEngine(method.id).getMaxBets()} mises
+                      </span>
                     </label>
 
                     {onConfigure && !sessionLocked && (

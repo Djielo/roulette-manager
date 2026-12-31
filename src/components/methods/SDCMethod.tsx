@@ -4,27 +4,28 @@ import {
   SDC_PROGRESSION,
   useSdcStore,
 } from "../../store/useSdcStore";
+import PanelHeader from "./PanelHeader";
 import SixainCard from "./SixainCard";
+import SixainGrid from "./SixainGrid";
+import { PanelProps } from "./types";
 
-const SDCMethod: FC = () => {
+const SDCMethod: FC<PanelProps> = ({ compact }) => {
   const { remainingObservation, games } = useSdcStore();
 
   return (
-    <div className="p-4 court:p-1">
-      <div className="mb-4 court:mb-1 text-center">
-        <div className="text-roulette-gold text-xl">
-          Phase : {remainingObservation > 0 ? "Observation" : "Jeu"}
-        </div>
-        <div className="text-white/70">
-          {remainingObservation > 0
-            ? `Tours d'observation restants : ${remainingObservation}`
-            : games.length > 0
-            ? "Mise égale sur chaque sixain, sa douzaine et sa colonne"
-            : "Aucun sixain absent des 10 derniers numéros, on attend"}
-        </div>
-      </div>
+    <div className={compact ? "" : "p-4 court:p-1"}>
+      <PanelHeader
+        compact={compact}
+        phase={remainingObservation > 0 ? "Observation" : "Jeu"}
+      >
+        {remainingObservation > 0
+          ? `Tours d'observation restants : ${remainingObservation}`
+          : games.length > 0
+          ? "Mise égale sur chaque sixain, sa douzaine et sa colonne"
+          : "Aucun sixain absent des 10 derniers numéros, on attend"}
+      </PanelHeader>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 court:gap-1">
+      <SixainGrid compact={compact}>
         {games.map((game) => {
           const [bet, dozen, column] = getSdcBets(game);
           return (
@@ -39,7 +40,7 @@ const SDCMethod: FC = () => {
             />
           );
         })}
-      </div>
+      </SixainGrid>
     </div>
   );
 };

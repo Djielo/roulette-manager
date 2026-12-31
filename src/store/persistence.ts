@@ -25,6 +25,12 @@ const restore = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (!saved) return;
+    // Session enregistrée avant le semi-automatique : une seule méthode en jeu
+    if (saved.manager && !saved.manager.running) {
+      const { bets, playedTours } = saved.manager;
+      const methodId = saved.methods.activeMethodId;
+      saved.manager.running = methodId ? [{ methodId, bets, playedTours }] : [];
+    }
     Object.entries(STORES).forEach(([name, store]) =>
       store.setState(saved[name])
     );

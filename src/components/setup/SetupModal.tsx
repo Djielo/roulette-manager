@@ -3,8 +3,9 @@ import { useWaitSeconds } from "../../hooks/useWaitSeconds";
 import { SETUP_STEPS } from "../../store/useAppManagerStore";
 import { useRouletteStore } from "../../store/useRouletteStore";
 import { useSettingsStore } from "../../store/useSettingsStore";
-import CyclicMode from "../modal/CyclicMode";
 import MethodsList from "../modal/MethodsList";
+import PlayMode from "../modal/PlayMode";
+import TableChoice from "../roulette/TableChoice";
 import Field from "../shared/Field";
 import NumberField from "../shared/NumberField";
 import WaitCountdown from "../shared/WaitCountdown";
@@ -24,7 +25,7 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
   onConfigure,
 }) => {
   const store = useRouletteStore();
-  const { waitMinutes, setWaitMinutes } = useSettingsStore();
+  const { waitMinutes, setWaitMinutes, doubleZero } = useSettingsStore();
   const waitSeconds = useWaitSeconds();
   const [edited, setEdited] = useState(false); // Bloc affiché modifié
   const { setupStep: step } = store;
@@ -71,7 +72,10 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
       m.name,
       `mise ${formatNumber(store.getMethodConfig(m.id).betUnit)}€`,
     ]),
-    ["Mode cyclique", store.cyclicMode ? "oui" : "non"],
+    store.semiAuto
+      ? ["Semi-automatique", `${store.maxRunning} en même temps au maximum`]
+      : ["Mode cyclique", store.cyclicMode ? "oui" : "non"],
+    ["Table", doubleZero ? "0 et 00" : "0"],
     ["Attente entre deux sessions", `${waitMinutes} min`],
   ];
 
@@ -146,12 +150,13 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
 
           {step === SETUP_STEPS.session && (
             <>
-              <div className="flex justify-between gap-4 text-sm">
+              <div className="flex flex-wrap justify-between items-center gap-2 mb-4 text-sm">
                 <span className="text-white/70">
                   Cochez les méthodes, puis réglez-les avec ⚙️
                 </span>
-                <CyclicMode />
+                <TableChoice />
               </div>
+              <PlayMode />
               <MethodsList onConfigure={onConfigure} />
             </>
           )}

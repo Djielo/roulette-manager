@@ -3,20 +3,13 @@ import { useRouletteStore } from "../../store/useRouletteStore";
 import type { Method } from "../../types/methodsTypes";
 import WaitCountdown from "../shared/WaitCountdown";
 import RouletteTable from "../roulette/RouletteTable";
-import ChasseMethod from "./ChasseMethod";
-import SDCMethod from "./SDCMethod";
-import SixainsMethod from "./SixainsMethod";
-
-// Panneau de chaque méthode
-const PANELS: Record<string, FC> = {
-  chasse: ChasseMethod,
-  sdc: SDCMethod,
-  sixains: SixainsMethod,
-};
+import { PANELS } from "./panels";
+import SemiAutoView from "./SemiAutoView";
 
 const MethodView: FC = () => {
   const store = useRouletteStore();
-  const activeMethodId = store.activeMethodId;
+  const isSemiAuto = store.semiAuto && store.isPlaying;
+  const activeMethodId = isSemiAuto ? undefined : store.running[0]?.methodId;
   const activeMethod = store.methods.find(
     (m: Method) => m.id === activeMethodId
   );
@@ -53,7 +46,11 @@ const MethodView: FC = () => {
     }
   }, [methodCapital]);
 
-  const Panel = activeMethodId ? PANELS[activeMethodId] : WaitCountdown;
+  const Panel = isSemiAuto
+    ? SemiAutoView
+    : activeMethodId
+    ? PANELS[activeMethodId]
+    : WaitCountdown;
 
   return (
     <div className="h-full p-4 court:p-3 flex flex-col">
@@ -61,9 +58,11 @@ const MethodView: FC = () => {
       <div className="mb-4 court:mb-2 border-b border-roulette-gold/30 pb-4 court:pb-2">
         <div className="flex justify-between items-center gap-4">
           <div className="text-roulette-gold text-xl">
-            {activeMethod?.name || "Sélectionnez une méthode"}
+            {isSemiAuto
+              ? `Semi-automatique : ${store.running.length} en jeu, ${store.maxRunning} au maximum`
+              : activeMethod?.name || "Sélectionnez une méthode"}
           </div>
-          {activeMethod && (
+          {store.isPlaying && (
             <button
               onClick={store.toggleCatchUp}
               className={`text-sm px-3 py-1 rounded border border-roulette-gold/50 hover:border-roulette-gold ${
@@ -96,8 +95,8 @@ const MethodView: FC = () => {
           <Panel />
         </div>
 
-        {/* Capitaux à droite */}
-        <div className="w-full sm:w-36">
+        {/* Capitaux à droite ; en semi-automatique, chaque carte a son résultat */}
+        <div className={`w-full sm:w-36 ${isSemiAuto ? "hidden" : ""}`}>
           <div className="flex sm:flex-col gap-2 court:gap-1">
             <div className="bg-roulette-roi p-2 court:p-1 rounded-lg flex-1">
               <div className="text-sm text-roulette-gold/80">

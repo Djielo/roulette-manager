@@ -1,10 +1,11 @@
 import { FC } from "react";
-import { getPlayedNumbers, useChasseStore } from "../../store/useChasseStore";
-import { useSettingsStore } from "../../store/useSettingsStore";
+import { useChasseStore } from "../../store/useChasseStore";
 import { formatRouletteNumber } from "../../utils/rouletteUtils";
+import PanelHeader from "./PanelHeader";
+import { PanelProps } from "./types";
 
 // Affichage seul : le déroulement est géré dans useMethodManagerStore
-const ChasseMethod: FC = () => {
+const ChasseMethod: FC<PanelProps> = ({ compact }) => {
   const {
     phase,
     remainingObservationTours,
@@ -13,7 +14,6 @@ const ChasseMethod: FC = () => {
     selectedNumbers,
     displayedNumbers,
   } = useChasseStore((state) => state.chasseState);
-  const doubleZero = useSettingsStore((state) => state.doubleZero);
 
   // Helper pour obtenir la couleur du bouton selon le nombre de sorties
   const getButtonColor = (number: number) => {
@@ -27,31 +27,32 @@ const ChasseMethod: FC = () => {
   const numbersToDisplay =
     phase === "observation"
       ? displayedNumbers
-      : getPlayedNumbers(selectedNumbers, doubleZero);
+      : selectedNumbers;
 
   return (
-    <div className="p-4 court:p-1">
+    <div className={compact ? "" : "p-4 court:p-1"}>
       {/* En-tête avec phase, tours restants et capital */}
-      <div className="mb-4 court:mb-1 text-center">
-        <div className="text-roulette-gold text-xl">
-          Phase :{" "}
-          {phase === "observation"
+      <PanelHeader
+        compact={compact}
+        phase={
+          phase === "observation"
             ? "Observation"
             : phase === "play"
             ? "Jeu"
-            : "Terminée"}
-        </div>
-        <div className="text-white/70">
-          {phase === "observation"
-            ? `Tours d'observation restants : ${remainingObservationTours}`
-            : `Tours de jeu restants : ${remainingPlayTours}`}
-        </div>
-      </div>
+            : "Terminée"
+        }
+      >
+        {phase === "observation"
+          ? `Tours d'observation restants : ${remainingObservationTours}`
+          : `Tours de jeu restants : ${remainingPlayTours}`}
+      </PanelHeader>
 
       {/* Affichage des numéros */}
       <div className="space-y-4">
         <div>
-          <div className="text-white/70 mb-2 court:mb-1">Numéros observés :</div>
+          {!compact && (
+            <div className="text-white/70 mb-2 court:mb-1">Numéros observés :</div>
+          )}
           <div className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-2 court:gap-1">
             {numbersToDisplay.map((number) => (
               <button
