@@ -32,7 +32,6 @@ export interface StoreActions {
   reorderMethods: (startIndex: number, endIndex: number) => void;
   setPendingMethods: (methods: string[]) => void;
   getSortedMethods: () => Method[];
-  resetSessionStats: () => void;
   resetSession: () => void;
 }
 
@@ -79,6 +78,11 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
         return;
       }
 
+      if (app.pausedAt && !useMethodManagerStore.getState().isCatchingUp) {
+        app.showError("La session est en pause : cliquez d'abord sur « Fin de la pause »");
+        return;
+      }
+
       set((state) => ({
         history: [
           ...state.history,
@@ -122,7 +126,6 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
       ];
     },
 
-    resetSessionStats: () => set({ sessionStats: {} }),
     resetSession: () => set({ history: [], sessionStats: {} }),
   })
 );

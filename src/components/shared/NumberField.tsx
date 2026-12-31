@@ -1,4 +1,4 @@
-import { FC, KeyboardEvent, useState } from "react";
+import { FC, KeyboardEvent, useEffect, useRef, useState } from "react";
 
 interface NumberFieldProps {
   value: number;
@@ -40,6 +40,17 @@ const NumberField: FC<NumberFieldProps> = ({
     onChange(Math.min(max, Math.max(min, next)));
   };
 
+  // Flèche maintenue : la valeur défile jusqu'au relâchement
+  const moveRef = useRef(move);
+  moveRef.current = move;
+  const holdTimer = useRef<ReturnType<typeof setTimeout>>();
+  const stopHold = () => clearTimeout(holdTimer.current);
+  const startHold = (direction: 1 | -1, delay = 400) => {
+    moveRef.current(direction);
+    holdTimer.current = setTimeout(() => startHold(direction, 60), delay);
+  };
+  useEffect(() => stopHold, []);
+
   const handleKeyDown = (e: KeyboardEvent) => {
     if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     e.preventDefault();
@@ -65,9 +76,16 @@ const NumberField: FC<NumberFieldProps> = ({
               key={direction}
               type="button"
               tabIndex={-1}
-              onClick={() => move(direction)}
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                startHold(direction);
+              }}
+              onPointerUp={stopHold}
+              onPointerCancel={stopHold}
+              onContextMenu={(e) => e.preventDefault()}
               aria-label={direction === 1 ? "Augmenter" : "Diminuer"}
-              className="flex-1 flex items-center justify-center rounded hover:bg-roulette-gold/20 hover:text-roulette-gold"
+              className="flex-1 flex items-center justify-center rounded touch-none select-none hover:bg-roulette-gold/20 hover:text-roulette-gold"
             >
               {direction === 1 ? "▲" : "▼"}
             </button>

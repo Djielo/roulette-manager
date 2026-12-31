@@ -1,5 +1,4 @@
 import { FC } from "react";
-import { useAppManagerStore } from "../../store/useAppManagerStore";
 import { useCommonMethodsStore } from "../../store/useCommonMethodsStore";
 import { formatRouletteNumber, isRed } from "../../utils/rouletteUtils";
 
@@ -35,8 +34,7 @@ const GROUPS: { label: string; test: (n: number) => boolean }[][] = [
 // Répartition des numéros sortis pendant la session (en cours ou dernière)
 const SessionTrends: FC = () => {
   const history = useCommonMethodsStore((state) => state.history);
-  const startIndex = useAppManagerStore((state) => state.session.startIndex);
-  const numbers: number[] = history.slice(startIndex).map((s) => s.number);
+  const numbers: number[] = history.map((s) => s.number);
 
   if (numbers.length === 0) {
     return (

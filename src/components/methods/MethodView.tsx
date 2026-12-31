@@ -76,6 +76,11 @@ const MethodView: FC = () => {
             </button>
           )}
         </div>
+        {store.pausedAt && !store.isCatchingUp && (
+          <div className="text-white text-sm mt-1">
+            Session en pause : le temps est arrêté.
+          </div>
+        )}
         {store.isCatchingUp && (
           <div className="text-white text-sm mt-1">
             Cliquez dans l'ordre les numéros sortis sans que vous ayez misé, puis

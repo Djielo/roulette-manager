@@ -37,7 +37,6 @@ export interface SessionState {
   isActive: boolean;
   stoppedBy: StopReason | null;
   lastSessionEndTime: number | null;
-  startIndex: number; // Position du premier numéro de la session dans l'historique
 }
 
 // Étapes de la fenêtre de préparation
@@ -61,6 +60,7 @@ export interface StoreState {
   hasStarted: boolean; // Une session a déjà été lancée avec ces réglages
   sessionLocked: boolean;
   isPlaying: boolean;
+  pausedAt: number | null; // Heure du début de la pause en cours
   validationErrors: string[];
   notice: string | null; // Message d'information (fin de session, etc.)
   setupStep: number | null; // Étape affichée, null = fenêtre fermée
@@ -74,6 +74,8 @@ export interface StoreActions {
   togglePlay: () => void;
   runTimer: () => void;
   resumeSession: () => void;
+  pause: () => void;
+  endPause: () => void;
   stopSession: (reason: StopReason) => void;
   checkLimits: () => boolean;
   reset: () => void;
@@ -98,7 +100,6 @@ const DEFAULT_SESSION: SessionState = {
   isActive: false,
   stoppedBy: null,
   lastSessionEndTime: null,
-  startIndex: 0,
 };
 
 const STOP_MESSAGES: Record<StopReason, string> = {
@@ -122,6 +123,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     hasStarted: false,
     sessionLocked: false,
     isPlaying: false,
+    pausedAt: null,
     validationErrors: [],
     notice: null,
     setupStep: SETUP_STEPS.capital, // La préparation s'ouvre à chaque arrivée
@@ -172,7 +174,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
 
       // La nouvelle session part du capital actuel
       get().setCapital("initial", capital.current);
-      useCommonMethodsStore.getState().resetSessionStats();
+      useCommonMethodsStore.getState().resetSession();
       set({
         isPlaying: true,
         sessionLocked: true,
@@ -185,11 +187,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
           remaining: timer.duration * 60,
           endsAt: Date.now() + timer.duration * 60000,
         },
-        session: {
-          ...DEFAULT_SESSION,
-          isActive: true,
-          startIndex: useCommonMethodsStore.getState().history.length,
-        },
+        session: { ...DEFAULT_SESSION, isActive: true },
       });
 
       get().runTimer();
@@ -207,28 +205,48 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       }, 1000);
     },
 
+    // Pause : le temps s'arrête, et l'heure de fin est repoussée d'autant
+    pause: () => {
+      if (!get().isPlaying || get().pausedAt) return;
+      clearInterval(timerId);
+      set({ pausedAt: Date.now() });
+    },
+
+    endPause: () => {
+      const { pausedAt, timer } = get();
+      if (!pausedAt) return;
+      set({
+        pausedAt: null,
+        notice: null,
+        timer: { ...timer, endsAt: timer.endsAt + Date.now() - pausedAt },
+      });
+      get().runTimer();
+    },
+
     // À l'ouverture de la page : reprend la session si elle n'est pas finie
     resumeSession: () => {
-      const { isPlaying, timer } = get();
+      const { isPlaying, timer, pausedAt } = get();
       set({
         validationErrors: [],
         notice: null,
         setupStep: isPlaying ? null : SETUP_STEPS.capital,
       });
       if (!isPlaying) return;
+      if (pausedAt) return; // Toujours en pause, le temps reste arrêté
       if (Date.now() >= timer.endsAt) {
         get().stopSession("timer");
         return;
       }
       set({
         notice:
-          "Session reprise. Des numéros sont sortis entre-temps ? Cliquez sur « Numéros manqués ».",
+          "Session reprise. Si des numéros sont sortis entre-temps, cliquez sur « Numéros manqués ».",
       });
       get().runTimer();
     },
 
     stopSession: (reason) => {
-      if (!get().isPlaying) return;
+      const { isPlaying, pausedAt, timer } = get();
+      if (!isPlaying) return;
       clearInterval(timerId);
 
       useMethodManagerStore.getState().finishGame();
@@ -236,13 +254,16 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       // Déverrouiller : réglages modifiables et nouvelle session possible
       set({
         isPlaying: false,
+        pausedAt: null,
         sessionLocked: false,
         notice: STOP_MESSAGES[reason],
         session: {
           ...get().session,
           isActive: false,
           stoppedBy: reason,
-          lastSessionEndTime: Math.min(Date.now(), get().timer.endsAt),
+          lastSessionEndTime: pausedAt
+            ? Date.now()
+            : Math.min(Date.now(), timer.endsAt),
         },
       });
     },

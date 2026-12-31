@@ -32,6 +32,9 @@ const MethodManager: FC = () => {
     reset,
     sessionLocked,
     isPlaying,
+    pausedAt,
+    pause,
+    endPause,
     activeMethodId,
     pendingMethods,
     getSortedMethods,
@@ -130,14 +133,26 @@ const MethodManager: FC = () => {
         </div>
 
         <div className="mb-4 court:mb-2">
-          <div className="flex justify-between">
+          <div className="flex flex-wrap justify-between items-center">
             <h3 className="font-semibold mb-2 court:mb-1 text-roulette-gold">
               Gestion de la session
             </h3>
             {isPlaying && (
-              <span className="text-sm text-white">
-                Temps restant : {formatDuration(timer.remaining)}
-              </span>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-sm text-white">
+                  Temps restant : {formatDuration(timer.remaining)}
+                </span>
+                <button
+                  onClick={pausedAt ? endPause : pause}
+                  className={`text-sm px-2 rounded border border-roulette-gold/50 hover:border-roulette-gold ${
+                    pausedAt
+                      ? "bg-roulette-gold text-black font-bold"
+                      : "text-white"
+                  }`}
+                >
+                  {pausedAt ? "Fin de la pause" : "Pause"}
+                </button>
+              </div>
             )}
           </div>
           <div className="bg-roulette-roi/30 border border-roulette-gold/30 rounded-lg p-4 court:p-2 space-y-2 court:space-y-1">

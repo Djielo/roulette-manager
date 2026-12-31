@@ -49,7 +49,9 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
           {canNavigate && renderChevron(-1)}
           <div className={canNavigate ? 'text-center' : ''}>
             <h3 className="text-xl text-roulette-gold">
-              Configuration : {methods.find((m) => m.id === methodId)?.name}
+              Configuration :
+              <br />
+              {methods.find((m) => m.id === methodId)?.name}
             </h3>
             {canNavigate && (
               <div className="text-white/70 text-sm">
