@@ -16,7 +16,7 @@ const BetMarker: FC<BetMarkerProps> = ({ amount, type = "default" }) => {
       case "transversale":
         return "w-8 h-8 rounded-full bg-roulette-transversale";
       default:
-        return "w-12 h-7 rounded-full bg-yellow-300"; // Ovale jaune plus large pour les mises sur numéros
+        return "w-[clamp(1.35rem,5.5cqw,3rem)] h-[clamp(0.6rem,3.2cqw,1.75rem)] leading-none rounded-full bg-yellow-300"; // Ovale jaune plus large pour les mises sur numéros
     }
   };
 
@@ -25,7 +25,7 @@ const BetMarker: FC<BetMarkerProps> = ({ amount, type = "default" }) => {
       <div
         className={`${getStyles(
           type
-        )} pointer-events-auto flex items-center justify-center text-xs text-black font-bold border border-black`}
+        )} pointer-events-auto flex items-center justify-center text-[clamp(0.45rem,1.45cqw,0.75rem)] text-black font-bold border border-black`}
       >
         {amount}€
       </div>

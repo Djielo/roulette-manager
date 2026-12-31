@@ -8,14 +8,14 @@ import MethodView from '../src/components/methods/MethodView'
 const App: FC = () => {
   return (
     <MainLayout>
-      <div className="grid grid-cols-[1fr_1.6fr] gap-4 h-full min-h-[34rem]">
-        <div className="min-h-0">
+      <div className="grid gap-4 large:grid-cols-[1fr_1.6fr] large:h-full large:min-h-[34rem]">
+        <div className="contents large:block large:min-h-0">
           {/* Manager */}
           <MethodManager />
         </div>
 
         {/* Section méthodes */}
-        <div className="border-2 border-roulette-gold/30 rounded-lg min-h-0">
+        <div className="border-2 border-roulette-gold/30 rounded-lg min-w-0 large:min-h-0 order-2">
           <MethodView />
         </div>
       </div>

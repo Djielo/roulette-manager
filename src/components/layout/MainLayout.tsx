@@ -11,7 +11,7 @@ const MainLayout: FC<MainLayoutProps> = ({ children }) => {
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   return (
-    <div className="min-h-screen lg:h-screen flex flex-col bg-roulette-navy">
+    <div className="min-h-screen large:h-screen flex flex-col bg-roulette-navy">
       <Alert />
       <header className="border-b border-roulette-gold/30">
         <div className="flex items-center justify-between py-4 court:py-2 px-4">

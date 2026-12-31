@@ -29,14 +29,14 @@ interface BetsOverlayProps {
 
 const BetsOverlay: FC<BetsOverlayProps> = ({ bets }) => {
   return (
-    <div className="grid grid-cols-14 grid-rows-5 gap-1 h-full">
-      <div className="row-span-3 grid grid-rows-2 gap-1">
+    <div className="grid grid-cols-14 grid-rows-5 gap-tapis h-full">
+      <div className="row-span-3 grid grid-rows-2 gap-tapis">
         {/* 0 et 00 */}
         <div className="w-full h-full relative">
           {bets.find((b) => b.type === "number" && b.value === 0) && (
             <div
               className="absolute inset-0 flex items-start justify-center"
-              style={{ top: "-10px" }}
+              style={{ top: "calc(-5px - 0.6cqw)" }}
             >
               <BetMarker
                 amount={
@@ -50,7 +50,7 @@ const BetsOverlay: FC<BetsOverlayProps> = ({ bets }) => {
           {bets.find((b) => b.type === "number" && b.value === 37) && (
             <div
               className="absolute inset-0 flex items-start justify-center"
-              style={{ top: "-10px" }}
+              style={{ top: "calc(-5px - 0.6cqw)" }}
             >
               <BetMarker
                 amount={
@@ -63,14 +63,14 @@ const BetsOverlay: FC<BetsOverlayProps> = ({ bets }) => {
         </div>
       </div>
 
-      <div className="col-span-12 row-span-3 grid grid-rows-3 gap-1">
-        <div className="grid grid-cols-12 gap-1">
+      <div className="col-span-12 row-span-3 grid grid-rows-3 gap-tapis">
+        <div className="grid grid-cols-12 gap-tapis">
           {[3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36].map((num) => (
             <div key={num} className="w-full h-full relative">
               {bets.find((b) => b.type === "number" && b.value === num) && (
                 <div
                   className="absolute inset-0 flex items-start justify-center"
-                  style={{ top: "-10px" }}
+                  style={{ top: "calc(-5px - 0.6cqw)" }}
                 >
                   <BetMarker
                     amount={
@@ -83,13 +83,13 @@ const BetsOverlay: FC<BetsOverlayProps> = ({ bets }) => {
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-12 gap-1">
+        <div className="grid grid-cols-12 gap-tapis">
           {[2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35].map((num) => (
             <div key={num} className="w-full h-full relative">
               {bets.find((b) => b.type === "number" && b.value === num) && (
                 <div
                   className="absolute inset-0 flex items-start justify-center"
-                  style={{ top: "-10px" }}
+                  style={{ top: "calc(-5px - 0.6cqw)" }}
                 >
                   <BetMarker
                     amount={
@@ -102,13 +102,13 @@ const BetsOverlay: FC<BetsOverlayProps> = ({ bets }) => {
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-12 gap-1">
+        <div className="grid grid-cols-12 gap-tapis">
           {[1, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34].map((num) => (
             <div key={num} className="w-full h-full relative">
               {bets.find((b) => b.type === "number" && b.value === num) && (
                 <div
                   className="absolute inset-0 flex items-start justify-center"
-                  style={{ top: "-10px" }}
+                  style={{ top: "calc(-5px - 0.6cqw)" }}
                 >
                   <BetMarker
                     amount={
@@ -187,7 +187,7 @@ const BetsOverlay: FC<BetsOverlayProps> = ({ bets }) => {
           ))}
       </div>
 
-      <div className="row-span-3 col-start-14 grid grid-rows-3 gap-1">
+      <div className="row-span-3 col-start-14 grid grid-rows-3 gap-tapis">
         <div className="w-full h-full relative">
           {bets.find((b) => b.type === "column" && b.value === "C3") && (
             <BetMarker
@@ -222,7 +222,7 @@ const BetsOverlay: FC<BetsOverlayProps> = ({ bets }) => {
 
       <div className="row-span-2 row-start-4" />
 
-      <div className="col-span-12 row-start-4 grid grid-cols-3 gap-1">
+      <div className="col-span-12 col-start-2 row-start-4 grid grid-cols-3 gap-tapis">
         {[1, 2, 3].map((dozen) => (
           <div key={dozen} className="w-full h-full relative">
             {bets.find((b) => b.type === "dozen" && b.value === dozen) && (
@@ -237,7 +237,7 @@ const BetsOverlay: FC<BetsOverlayProps> = ({ bets }) => {
         ))}
       </div>
 
-      <div className="col-span-12 col-start-2 row-start-5 grid grid-cols-6 gap-1">
+      <div className="col-span-12 col-start-2 row-start-5 grid grid-cols-6 gap-tapis">
         {["1-18", "PAIR", "ROUGE", "NOIR", "IMPAIR", "19-36"].map((value) => (
           <div key={value} className="w-full h-full relative">
             {bets.find((b) => b.type === "simple" && b.value === value) && (

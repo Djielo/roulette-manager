@@ -18,7 +18,7 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose }) => {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60">
-      <div className="bg-roulette-navy border-2 border-roulette-gold/30 p-6 rounded-lg w-96">
+      <div className="bg-roulette-navy border-2 border-roulette-gold/30 p-6 rounded-lg w-96 max-w-[calc(100vw-2rem)]">
         <h3 className="text-xl text-roulette-gold mb-4">
           Configuration : {methods.find((m) => m.id === methodId)?.name}
         </h3>

@@ -50,7 +50,7 @@ const ChasseMethod: FC = () => {
       <div className="space-y-4">
         <div>
           <div className="text-white/70 mb-2 court:mb-1">Numéros observés :</div>
-          <div className="grid grid-cols-12 gap-2 court:gap-1">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-2 court:gap-1">
             {numbersToDisplay.map((number) => (
               <button
                 key={number}

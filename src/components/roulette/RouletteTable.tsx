@@ -23,7 +23,7 @@ const RouletteTable: FC = () => {
       key={number}
       className={`${getNumberColor(
         number
-      )} text-white py-[clamp(0.4rem,1.7vh,1rem)] flex items-center justify-center cursor-pointer hover:opacity-80`}
+      )} text-white flex items-center justify-center cursor-pointer hover:opacity-80`}
       onClick={() => addSpin(number as RouletteNumber)}
     >
       {formatRouletteNumber(number)}
@@ -33,7 +33,7 @@ const RouletteTable: FC = () => {
   const renderText = (text: string, color = "green") => (
     <div
       key={text}
-      className={`bg-roulette-${color} text-white py-[clamp(0.4rem,1.7vh,1rem)] flex items-center justify-center`}
+      className={`bg-roulette-${color} text-white flex items-center justify-center`}
     >
       {text}
     </div>
@@ -47,39 +47,42 @@ const RouletteTable: FC = () => {
     return redNumbers.includes(num) ? "bg-roulette-red" : "bg-roulette-black";
   };
 
+  // Le tapis garde toujours les mêmes proportions : tout dépend de sa largeur (cqw)
   return (
-    <div className="max-w-4xl mx-auto p-4 pb-0 relative">
-      {/* Grille du tapis */}
-      <div className="grid grid-cols-14 grid-rows-5 gap-1">
-        <div className="row-span-3 grid grid-rows-2 gap-1">
-          {[0, 37].map((num) => renderNumber(num))}
+    <div className="w-full large:max-w-[115vh] mx-auto p-4 court:p-2 pb-0">
+      <div className="[container-type:inline-size] max-w-[54rem] mx-auto">
+        <div className="relative aspect-[14/4.6] text-[clamp(0.6rem,2.2cqw,1rem)] leading-none">
+          {/* Grille du tapis */}
+          <div className="grid grid-cols-14 grid-rows-5 gap-tapis h-full">
+            <div className="row-span-3 grid grid-rows-2 gap-tapis">
+              {[0, 37].map((num) => renderNumber(num))}
         </div>
 
-        <div className="col-span-12 row-span-3 grid grid-rows-3 gap-1">
-          <div className="grid grid-cols-12 gap-1">
+        <div className="col-span-12 row-span-3 grid grid-rows-3 gap-tapis">
+          <div className="grid grid-cols-12 gap-tapis">
             {[3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36].map((num) =>
               renderNumber(num)
             )}
           </div>
-          <div className="grid grid-cols-12 gap-1">
+          <div className="grid grid-cols-12 gap-tapis">
             {[2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35].map((num) =>
               renderNumber(num)
             )}
           </div>
-          <div className="grid grid-cols-12 gap-1">
+          <div className="grid grid-cols-12 gap-tapis">
             {[1, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34].map((num) =>
               renderNumber(num)
             )}
           </div>
         </div>
 
-        <div className="row-span-3 col-start-14 grid grid-rows-3 gap-1">
+        <div className="row-span-3 col-start-14 grid grid-rows-3 gap-tapis">
           {["C3", "C2", "C1"].map((text) => renderText(text))}
         </div>
 
         <div className="row-span-2 row-start-4" />
 
-        <div className="col-span-12 row-start-4 grid grid-cols-3 gap-1">
+        <div className="col-span-12 col-start-2 row-start-4 grid grid-cols-3 gap-tapis">
           {[
             { text: "1ère Douzaine", color: "green" },
             { text: "2ème Douzaine", color: "green" },
@@ -87,7 +90,7 @@ const RouletteTable: FC = () => {
           ].map(({ text, color }) => renderText(text, color))}
         </div>
 
-        <div className="col-span-12 col-start-2 row-start-5 grid grid-cols-6 gap-1">
+        <div className="col-span-12 col-start-2 row-start-5 grid grid-cols-6 gap-tapis">
           {[
             { text: "1-18", color: "green" },
             { text: "PAIR", color: "green" },
@@ -101,21 +104,14 @@ const RouletteTable: FC = () => {
         <div className="row-span-2 col-start-14 row-start-4" />
       </div>
 
-      {/* N'afficher les mises que si nous sommes en phase de jeu */}
+      {/* Mises posées, sur la même grille que le tapis */}
       {bets.length > 0 && (
-        <div
-          key={JSON.stringify(chasseState.selectedNumbers)}
-          className="absolute pointer-events-none z-10"
-          style={{
-            left: "19px",
-            right: "19px",
-            top: "16px",
-            bottom: "0",
-          }}
-        >
+        <div className="absolute inset-0 pointer-events-none z-10">
           <BetsOverlay bets={bets} />
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 };

@@ -9,6 +9,8 @@ export default {
       screens: {
         // Écrans peu hauts : espacements réduits pour tout voir sans défiler
         court: { raw: '(max-height: 880px)' },
+        // Fenêtre assez large pour deux colonnes ; en dessous, les blocs s'empilent
+        large: '1100px',
       },
       colors: {
         'roulette-navy': '#1a1f3c',
@@ -21,6 +23,14 @@ export default {
         'roulette-sixain': '#4cff00',
         'roulette-carre': '#00ffff',
         'roulette-transversale': '#b200ff',
+      },
+      gridTemplateColumns: {
+        // 0/00 + 12 colonnes de numéros + C1/C2/C3
+        '14': 'repeat(14, minmax(0, 1fr))',
+      },
+      gap: {
+        // Écart entre les cases du tapis, proportionnel à sa largeur
+        tapis: 'clamp(1px, 0.45cqw, 4px)',
       },
       zIndex: {
         '60': '60',

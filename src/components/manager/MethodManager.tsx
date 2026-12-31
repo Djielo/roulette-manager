@@ -31,8 +31,8 @@ const MethodManager: FC = () => {
   } = useRouletteStore();
 
   return (
-    <div className="flex flex-col h-full gap-4 court:gap-3">
-      <div className="border-2 border-roulette-gold/30 p-4 court:p-3 rounded-lg">
+    <div className="contents large:flex flex-col h-full gap-4 court:gap-3">
+      <div className="border-2 border-roulette-gold/30 p-4 court:p-3 rounded-lg min-w-0 order-1">
         {/* Capital */}
         <div className="mb-4 court:mb-2">
           <h3 className="font-semibold mb-2 court:mb-1 text-roulette-gold">
@@ -154,7 +154,7 @@ const MethodManager: FC = () => {
         </div>
 
         {/* Boutons */}
-        <div className="flex justify-between gap-2">
+        <div className="flex flex-wrap justify-between gap-2">
           <div className="flex gap-2">
             <button
               className={`bg-roulette-green text-white px-4 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold ${
@@ -183,10 +183,10 @@ const MethodManager: FC = () => {
       </div>
 
       {/* Section historique et stats */}
-      <div className="border-2 border-roulette-gold/30 p-4 court:p-3 rounded-lg flex-1 min-h-0 flex flex-col">
+      <div className="border-2 border-roulette-gold/30 p-4 court:p-3 rounded-lg flex-1 min-w-0 min-h-0 flex flex-col order-3">
         <div className="flex gap-4 mb-4 court:mb-2">
           <button
-            className={`text-roulette-gold/80 px-2 py-2 court:py-1 text-sm whitespace-nowrap ${
+            className={`text-roulette-gold/80 px-2 py-2 court:py-1 text-sm ${
               activeTab === "history" ? "border-b-2 border-roulette-gold" : ""
             }`}
             onClick={() => setActiveTab("history")}
@@ -194,7 +194,7 @@ const MethodManager: FC = () => {
             Historique
           </button>
           <button
-            className={`text-roulette-gold/80 px-2 py-2 court:py-1 text-sm whitespace-nowrap ${
+            className={`text-roulette-gold/80 px-2 py-2 court:py-1 text-sm ${
               activeTab === "stats" ? "border-b-2 border-roulette-gold" : ""
             }`}
             onClick={() => setActiveTab("stats")}
@@ -202,7 +202,7 @@ const MethodManager: FC = () => {
             Statistiques des méthodes
           </button>
           <button
-            className={`text-roulette-gold/80 px-2 py-2 court:py-1 text-sm whitespace-nowrap ${
+            className={`text-roulette-gold/80 px-2 py-2 court:py-1 text-sm ${
               activeTab === "trends" ? "border-b-2 border-roulette-gold" : ""
             }`}
             onClick={() => setActiveTab("trends")}
@@ -211,7 +211,7 @@ const MethodManager: FC = () => {
           </button>
         </div>
 
-        <div className="bg-roulette-roi p-4 court:p-2 rounded flex-1 min-h-0">
+        <div className="bg-roulette-roi p-4 court:p-2 rounded h-48 large:h-auto large:flex-1 large:min-h-0">
           {activeTab === "history" && <HistoryDisplay />}
           {activeTab === "stats" && (
             <div className="text-white">Statistiques des méthodes</div>

@@ -59,7 +59,7 @@ const MethodView: FC = () => {
       </div>
 
       {/* Section principale */}
-      <div className="flex gap-4 flex-1 min-h-0 border-b-2 border-roulette-gold/30">
+      <div className="flex flex-col-reverse sm:flex-row gap-4 flex-1 min-h-0 pb-2 border-b-2 border-roulette-gold/30">
         {/* Bloc gauche */}
         <div className="flex-1 overflow-y-auto">
           {/* Zone de la méthode active - utiliser des conditions pour afficher/masquer */}
@@ -68,9 +68,9 @@ const MethodView: FC = () => {
         </div>
 
         {/* Capitaux à droite */}
-        <div className="w-36">
-          <div className="flex flex-col gap-2 court:gap-1">
-            <div className="bg-roulette-roi p-2 court:p-1 rounded-lg">
+        <div className="w-full sm:w-36">
+          <div className="flex sm:flex-col gap-2 court:gap-1">
+            <div className="bg-roulette-roi p-2 court:p-1 rounded-lg flex-1">
               <div className="text-sm text-roulette-gold/80">
                 Capital Initial
               </div>
@@ -84,7 +84,7 @@ const MethodView: FC = () => {
                   : "N/A"}
               </div>
             </div>
-            <div className="bg-roulette-roi p-2 court:p-1 rounded-lg">
+            <div className="bg-roulette-roi p-2 court:p-1 rounded-lg flex-1">
               <div className="text-sm text-roulette-gold/80">
                 Capital Actuel
               </div>
@@ -102,7 +102,7 @@ const MethodView: FC = () => {
                   : "N/A"}
               </div>
             </div>
-            <div className="bg-roulette-roi p-2 court:p-1 rounded-lg">
+            <div className="bg-roulette-roi p-2 court:p-1 rounded-lg flex-1">
               <div className="text-sm text-roulette-gold/80">Évolution</div>
               <div
                 className={`${
