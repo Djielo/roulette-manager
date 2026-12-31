@@ -7,15 +7,15 @@ const MethodStats: FC = () => {
 
   return (
     <div className="h-full overflow-auto text-white text-sm">
-      <table className="w-full text-right">
+      <table className="w-full text-center">
         <thead className="text-roulette-gold/80">
           <tr>
             <th className="text-left font-normal pb-1">Méthode</th>
-            <th className="font-normal pb-1 pl-2">Parties</th>
-            <th className="font-normal pb-1 pl-2">Gagnées</th>
-            <th className="font-normal pb-1 pl-2">Perdues</th>
-            <th className="font-normal pb-1 pl-2">Nulles</th>
-            <th className="font-normal pb-1 pl-2">Résultat</th>
+            <th className="font-normal pb-1 px-1">Parties</th>
+            <th className="font-normal pb-1 px-1">Gagnées</th>
+            <th className="font-normal pb-1 px-1">Perdues</th>
+            <th className="font-normal pb-1 px-1">Nulles</th>
+            <th className="font-normal pb-1 px-1">Résultat</th>
           </tr>
         </thead>
         <tbody>
@@ -28,18 +28,18 @@ const MethodStats: FC = () => {
             return (
               <tr key={id} className="border-t border-roulette-gold/20">
                 <td className="text-left py-1">{name}</td>
-                <td className="pl-2">{played}</td>
-                <td className="pl-2">
+                <td className="px-1">{played}</td>
+                <td className="px-1">
                   {wins}
                   {percent(wins)}
                 </td>
-                <td className="pl-2">
+                <td className="px-1">
                   {losses}
                   {percent(losses)}
                 </td>
-                <td className="pl-2">{draws}</td>
+                <td className="px-1">{draws}</td>
                 <td
-                  className={`pl-2 whitespace-nowrap ${
+                  className={`px-1 whitespace-nowrap ${
                     profit > -0.005 ? "text-green-500" : "text-red-500"
                   }`}
                 >
