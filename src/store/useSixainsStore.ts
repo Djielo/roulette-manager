@@ -1,6 +1,6 @@
 import { create } from "zustand";
+import { MULTIPLIERS } from "../methods/progressions";
 import { MethodEngine } from "../methods/types";
-import { Martingale, RiskLevel } from "../types/methodsTypes";
 import { getSixain, round } from "../utils/rouletteUtils";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodConfigStore } from "./useMethodConfigStore";
@@ -18,27 +18,9 @@ interface SixainsStore {
 
 export const ABSENCE_TO_PLAY = 4;
 
-// Multiplicateurs : coups 1 à 5, 6 à 10, 11 à 15, puis au-delà
-const MULTIPLIERS: Record<RiskLevel, Record<Martingale, number[]>> = {
-  bas: {
-    progressive: [1, 2, 3, 4],
-    classique: [1, 2, 4, 8],
-    dalembert: [1, 2, 3, 4],
-  },
-  moyen: {
-    progressive: [1, 3, 6, 9],
-    classique: [1, 2, 4, 8],
-    dalembert: [1, 2, 4, 6],
-  },
-  haut: {
-    progressive: [1, 4, 8, 12],
-    classique: [1, 3, 9, 27],
-    dalembert: [1, 3, 6, 9],
-  },
-};
-
 export const useSixainsStore = create<SixainsStore>(() => ({ games: [] }));
 
+// Paliers : coups 1 à 5, 6 à 10, 11 à 15, puis au-delà
 export const getSixainBet = (coup: number): number => {
   const { betUnit, risk, martingale } = useMethodConfigStore
     .getState()

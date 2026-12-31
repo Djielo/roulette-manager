@@ -1,10 +1,14 @@
 import { chasseEngine } from "../store/useChasseStore";
+import { chevauxEngine } from "../store/useChevauxStore";
 import { sdcEngine } from "../store/useSdcStore";
 import { sixainsEngine } from "../store/useSixainsStore";
 import { MethodEngine } from "./types";
 
 // Une fonction, car les stores s'importent entre eux au chargement
 export const getEngine = (methodId: string): MethodEngine =>
-  ({ chasse: chasseEngine, sdc: sdcEngine, sixains: sixainsEngine }[
-    methodId
-  ] as MethodEngine);
+  ({
+    chasse: chasseEngine,
+    sdc: sdcEngine,
+    sixains: sixainsEngine,
+    chevaux: chevauxEngine,
+  }[methodId] as MethodEngine);

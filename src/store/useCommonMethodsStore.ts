@@ -40,6 +40,7 @@ const DEFAULT_METHODS: Method[] = [
   { id: "chasse", name: "Chasse aux Numéros" },
   { id: "sdc", name: "SDC" },
   { id: "sixains", name: "Tiers sur Sixains" },
+  { id: "chevaux", name: "Tiers sur Chevaux" },
 ];
 
 const DEFAULT_STATE: StoreState = {

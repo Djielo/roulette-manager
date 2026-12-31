@@ -1,9 +1,10 @@
-import { getColumn, getDozen, getSixain } from "../utils/rouletteUtils";
+import { getCheval, getColumn, getDozen, getSixain } from "../utils/rouletteUtils";
 import { Bet } from "./types";
 
 // Montant rendu pour 1€ gagnant, mise comprise
 const PAYOUTS: Record<Bet["type"], number> = {
   number: 36,
+  cheval: 18,
   sixain: 6,
   dozen: 3,
   column: 3,
@@ -11,6 +12,7 @@ const PAYOUTS: Record<Bet["type"], number> = {
 
 export const isWinning = ({ type, value }: Bet, number: number): boolean => {
   if (type === "number") return value === number;
+  if (type === "cheval") return value === getCheval(number);
   if (type === "sixain") return value === getSixain(number);
   if (type === "dozen") return value === getDozen(number);
   return value === getColumn(number);

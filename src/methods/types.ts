@@ -1,7 +1,7 @@
 // Une mise posée sur le tapis pour le prochain numéro
 export interface Bet {
-  type: "number" | "sixain" | "dozen" | "column";
-  value: number; // Numéro, sixain (1 à 6), douzaine ou colonne (1 à 3)
+  type: "number" | "cheval" | "sixain" | "dozen" | "column";
+  value: number; // Numéro (le plus petit pour un cheval), sixain (1 à 6), douzaine ou colonne (1 à 3)
   amount: number;
 }
 

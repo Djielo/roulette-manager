@@ -11,7 +11,7 @@ export type RiskLevel = 'bas' | 'moyen' | 'haut';
 export interface MethodConfig {
   betUnit: number;
   maxSixains: number; // SDC : sixains joués en même temps
-  martingale: Martingale; // Tiers sur Sixains
-  risk: RiskLevel; // Tiers sur Sixains
+  martingale: Martingale; // Tiers sur Sixains et sur Chevaux
+  risk: RiskLevel; // Tiers sur Sixains et sur Chevaux
   isConfigured: boolean;
 }

@@ -31,5 +31,8 @@ export const getSixain = (number: number) =>
   isZero(number) ? null : Math.ceil(number / 6);
 export const getDozen = (number: number) =>
   isZero(number) ? null : Math.ceil(number / 12);
+// Les 18 chevaux du tapis (1-4, 2-5, 3-6, 7-10...), par leur plus petit numéro
+export const getCheval = (number: number) =>
+  isZero(number) ? null : number - (Math.floor((number - 1) / 3) % 2) * 3;
 export const getColumn = (number: number) =>
   isZero(number) ? null : ((number - 1) % 3) + 1;

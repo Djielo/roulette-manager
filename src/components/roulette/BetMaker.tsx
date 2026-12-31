@@ -2,7 +2,7 @@ import { FC } from "react";
 
 interface BetMarkerProps {
   amount: number;
-  type?: "sixain" | "carre" | "transversale" | "default";
+  type?: "cheval" | "sixain" | "carre" | "transversale" | "default";
 }
 
 const BetMarker: FC<BetMarkerProps> = ({ amount, type = "default" }) => {
@@ -11,6 +11,8 @@ const BetMarker: FC<BetMarkerProps> = ({ amount, type = "default" }) => {
     switch (type) {
       case "sixain":
         return "min-w-[clamp(1.35rem,5.5cqw,3rem)] px-1 h-[clamp(0.6rem,3.2cqw,1.75rem)] leading-none rounded-full bg-roulette-sixain";
+      case "cheval":
+        return "min-w-[clamp(1.2rem,4.2cqw,2.3rem)] px-0.5 h-[clamp(0.6rem,3.2cqw,1.75rem)] leading-none rounded-full bg-orange-400";
       case "carre":
         return "w-8 h-8 rounded-full bg-roulette-carre";
       case "transversale":

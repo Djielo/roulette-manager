@@ -115,6 +115,24 @@ const BetsOverlay: FC<BetsOverlayProps> = ({ bets: allBets }) => {
           ))}
       </div>
 
+      {/* Chevaux : sur la ligne entre deux numéros voisins (1-4, 2-5...) */}
+      <div className="col-span-12 col-start-2 row-start-1 row-span-3 grid grid-rows-3 gap-tapis">
+        {[3, 2, 1].map((first) => (
+          <div key={first} className="grid grid-cols-6 gap-tapis">
+            {Array.from({ length: 6 }, (_, i) => {
+              const bet = bets.find(
+                (b) => b.type === "cheval" && b.value === first + i * 6
+              );
+              return (
+                <div key={i} className="flex items-center justify-center">
+                  {bet && <BetMarker amount={bet.amount} type="cheval" />}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
       {/* Sixains : à cheval sur les deux rangées, au bord du tapis */}
       <div className="col-span-12 col-start-2 row-start-3 grid grid-cols-6 gap-tapis">
         {[1, 2, 3, 4, 5, 6].map((sixain) => {

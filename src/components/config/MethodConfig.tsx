@@ -85,7 +85,7 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
             </Field>
           )}
 
-          {methodId === 'sixains' && (
+          {['sixains', 'chevaux'].includes(methodId) && (
             <>
               <Field label="Martingale">
                 <select
