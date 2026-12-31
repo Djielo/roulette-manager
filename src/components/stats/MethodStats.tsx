@@ -1,16 +1,28 @@
-import { FC } from "react";
+import { FC, useState } from "react";
 import { NO_STATS, useCommonMethodsStore } from "../../store/useCommonMethodsStore";
 
-// Parties terminées de chaque méthode depuis la dernière réinitialisation
+// Parties terminées de chaque méthode
 const MethodStats: FC = () => {
-  const { methods, stats } = useCommonMethodsStore();
+  const { methods, stats: allStats, sessionStats } = useCommonMethodsStore();
+  const [isAll, setIsAll] = useState(false);
+  const stats = isAll ? allStats : sessionStats;
 
   return (
     <div className="h-full overflow-auto text-white text-sm">
       <table className="w-full text-center">
         <thead className="text-roulette-gold/80">
           <tr>
-            <th className="text-left font-normal pb-1">Méthode</th>
+            <th className="text-left font-normal pb-1">
+              <select
+                value={isAll ? "all" : "session"}
+                onChange={(e) => setIsAll(e.target.value === "all")}
+                aria-label="Période des statistiques"
+                className="bg-roulette-navy border border-roulette-gold/50 rounded text-sm text-roulette-gold py-0 pl-1 pr-7"
+              >
+                <option value="session">Cette session</option>
+                <option value="all">Toutes les sessions</option>
+              </select>
+            </th>
             <th className="font-normal pb-1 px-1">Parties</th>
             <th className="font-normal pb-1 px-1">Gagnées</th>
             <th className="font-normal pb-1 px-1">Perdues</th>

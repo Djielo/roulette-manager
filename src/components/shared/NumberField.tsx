@@ -56,7 +56,7 @@ const NumberField: FC<NumberFieldProps> = ({
         onChange={(e) => handleChange(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={() => setDraft(null)}
-        className={`${className} !pr-7`}
+        className={`${className} !pr-7 disabled:!text-gray-400 disabled:!border-gray-600 disabled:cursor-not-allowed`}
       />
       {!disabled && (
         <div className="absolute inset-y-px right-px w-6 flex flex-col text-[0.6rem] leading-none text-roulette-gold/80">

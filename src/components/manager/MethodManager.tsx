@@ -6,6 +6,7 @@ import MethodConfig from "../config/MethodConfig";
 import HistoryDisplay from "../history/HistoryDisplay";
 import MethodsModal from "../modal/MethodsModal";
 import SetupModal from "../setup/SetupModal";
+import ConfirmModal from "../shared/ConfirmModal";
 import NumberField from "../shared/NumberField";
 import { formatDuration } from "../../utils/rouletteUtils";
 import { useWaitSeconds } from "../../hooks/useWaitSeconds";
@@ -17,6 +18,7 @@ const MethodManager: FC = () => {
     "history"
   );
   const [configMethodId, setConfigMethodId] = useState<string | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
   const [methodsModalOpen, setMethodsModalOpen] = useState(false);
   const {
     capital,
@@ -175,7 +177,7 @@ const MethodManager: FC = () => {
             </button>
             <button
               className="bg-gray-700 text-white px-4 court:px-3 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold"
-              onClick={reset}
+              onClick={() => setResetOpen(true)}
             >
               Réinitialiser
             </button>
@@ -234,6 +236,30 @@ const MethodManager: FC = () => {
           onClose={() => setConfigMethodId(null)}
           onNavigate={setConfigMethodId}
         />
+      )}
+
+      {resetOpen && (
+        <ConfirmModal
+          title="Réinitialiser la session ?"
+          confirmLabel="Réinitialiser"
+          onConfirm={reset}
+          onClose={() => setResetOpen(false)}
+        >
+          {isPlaying && (
+            <p className="font-bold">
+              La session en cours sera arrêtée, et l'attente avant la prochaine
+              commencera.
+            </p>
+          )}
+          <p>
+            Seront effacés : l'historique des numéros, les statistiques et les
+            tendances de la session.
+          </p>
+          <p className="text-white/70">
+            Ne changent pas : le capital, tous vos réglages, vos méthodes et les
+            statistiques toutes sessions confondues.
+          </p>
+        </ConfirmModal>
       )}
 
       <SetupModal onConfigure={setConfigMethodId} />

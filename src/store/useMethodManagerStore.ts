@@ -17,7 +17,6 @@ export interface StoreActions {
   startFirstMethod: () => void;
   finishGame: () => void;
   toggleCatchUp: () => void;
-  reset: () => void;
   switchToNextMethod: (currentMethodId: string) => void;
   playNumber: (methodId: string, number: number) => void;
 }
@@ -88,8 +87,6 @@ export const useMethodManagerStore = create<StoreState & StoreActions>(
           placeBets(activeMethodId);
         }
       },
-
-      reset: () => set(DEFAULT_STATE),
 
       // Méthode suivante dans l'ordre choisi ; en mode cyclique, on repart du début
       switchToNextMethod: (currentMethodId) => {

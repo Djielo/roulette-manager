@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { MethodStats } from "../types/manager";
 import { Method } from "../types/methodsTypes";
 import { RouletteNumber } from "../types/roulette";
+import { round } from "../utils/rouletteUtils";
 import { useAppManagerStore } from "./useAppManagerStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
 
@@ -11,9 +12,12 @@ interface SpinHistory {
   methodId: string | null;
 }
 
+type Stats = Record<string, MethodStats>;
+
 export interface StoreState {
   history: SpinHistory[];
-  stats: Record<string, MethodStats>;
+  stats: Stats; // Toutes sessions confondues, jamais effacées
+  sessionStats: Stats; // Session en cours, ou dernière session
   methods: Method[];
   activeMethodId: string | null;
   cyclicMode: boolean;
@@ -28,7 +32,8 @@ export interface StoreActions {
   reorderMethods: (startIndex: number, endIndex: number) => void;
   setPendingMethods: (methods: string[]) => void;
   getSortedMethods: () => Method[];
-  reset: () => void;
+  resetSessionStats: () => void;
+  resetSession: () => void;
 }
 
 const DEFAULT_METHODS: Method[] = [
@@ -40,6 +45,7 @@ const DEFAULT_METHODS: Method[] = [
 const DEFAULT_STATE: StoreState = {
   history: [],
   stats: {},
+  sessionStats: {},
   methods: DEFAULT_METHODS,
   activeMethodId: null,
   cyclicMode: true,
@@ -47,6 +53,19 @@ const DEFAULT_STATE: StoreState = {
 };
 
 export const NO_STATS: MethodStats = { wins: 0, losses: 0, draws: 0, profit: 0 };
+
+const addGame = (stats: Stats, methodId: string, result: number): Stats => {
+  const { wins, losses, draws, profit } = stats[methodId] ?? NO_STATS;
+  return {
+    ...stats,
+    [methodId]: {
+      wins: wins + (result > 0 ? 1 : 0),
+      losses: losses + (result < 0 ? 1 : 0),
+      draws: draws + (result === 0 ? 1 : 0),
+      profit: round(profit + result),
+    },
+  };
+};
 
 export const useCommonMethodsStore = create<StoreState & StoreActions>(
   (set, get) => ({
@@ -71,19 +90,11 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
     },
 
     // Une partie de la méthode est terminée : résultat en euros
-    recordGame: (methodId, result) => {
-      const stats = get().stats[methodId] ?? NO_STATS;
-      const updated = {
-        ...get().stats,
-        [methodId]: {
-          wins: stats.wins + (result > 0 ? 1 : 0),
-          losses: stats.losses + (result < 0 ? 1 : 0),
-          draws: stats.draws + (result === 0 ? 1 : 0),
-          profit: Number((stats.profit + result).toFixed(2)),
-        },
-      };
-      set({ stats: updated });
-    },
+    recordGame: (methodId, result) =>
+      set(({ stats, sessionStats }) => ({
+        stats: addGame(stats, methodId, result),
+        sessionStats: addGame(sessionStats, methodId, result),
+      })),
 
     setActiveMethod: (id) => set({ activeMethodId: id }),
 
@@ -111,6 +122,7 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
       ];
     },
 
-    reset: () => set(DEFAULT_STATE),
+    resetSessionStats: () => set({ sessionStats: {} }),
+    resetSession: () => set({ history: [], sessionStats: {} }),
   })
 );

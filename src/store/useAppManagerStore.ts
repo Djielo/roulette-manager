@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { useChasseStore } from "./useChasseStore";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
-import { useMethodCapitalStore } from "./useMethodCapitalStore";
 import { useMethodConfigStore } from "./useMethodConfigStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
 import { getWaitSeconds } from "./useSettingsStore";
@@ -31,7 +30,8 @@ export type StopReason =
   | "maxLoss"
   | "targetProfit"
   | "capital"
-  | "methodsDone";
+  | "methodsDone"
+  | "reset";
 
 export interface SessionState {
   isActive: boolean;
@@ -107,6 +107,7 @@ const STOP_MESSAGES: Record<StopReason, string> = {
   targetProfit: "Session terminée : l'objectif de gain est atteint.",
   capital: "Session terminée : capital insuffisant pour la mise suivante.",
   methodsDone: "Session terminée : toutes les méthodes ont été jouées.",
+  reset: "Session arrêtée.",
 };
 
 // Un seul chronomètre à la fois pour toute l'application
@@ -171,6 +172,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
 
       // La nouvelle session part du capital actuel
       get().setCapital("initial", capital.current);
+      useCommonMethodsStore.getState().resetSessionStats();
       set({
         isPlaying: true,
         sessionLocked: true,
@@ -260,31 +262,11 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       return false;
     },
 
+    // Efface ce qui concerne la session ; capital et réglages ne bougent pas
     reset: () => {
-      clearInterval(timerId);
-      const { session } = get();
-
-      set({
-        capital: DEFAULT_CAPITAL,
-        timer: DEFAULT_TIMER,
-        limits: DEFAULT_LIMITS,
-        session: {
-          ...DEFAULT_SESSION,
-          lastSessionEndTime: session.isActive
-            ? Date.now()
-            : session.lastSessionEndTime,
-        },
-        hasStarted: false,
-        sessionLocked: false,
-        isPlaying: false,
-        validationErrors: [],
-        notice: null,
-      });
-
-      // L'historique est vidé avant la Chasse, qui s'appuie dessus
-      useCommonMethodsStore.getState().reset();
-      useMethodCapitalStore.getState().reset();
-      useMethodManagerStore.getState().reset();
+      get().stopSession("reset");
+      set({ notice: null, validationErrors: [] });
+      useCommonMethodsStore.getState().resetSession();
       useChasseStore.getState().initializeChasse();
     },
 
