@@ -1,4 +1,4 @@
-// Derniers réglages de démarrage, gardés dans le navigateur
+// Réglages et capital, gardés dans le navigateur
 export interface SavedSetup {
   capital: number;
   duration: number;
@@ -6,6 +6,7 @@ export interface SavedSetup {
   targetProfit: number;
   pendingMethods: string[];
   cyclicMode: boolean;
+  started: boolean; // Une session a déjà été lancée avec ces réglages
 }
 
 const KEY = "setup";

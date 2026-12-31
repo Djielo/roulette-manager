@@ -172,7 +172,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     },
 
     togglePlay: () => {
-      const { sessionLocked, session, capital, timer, limits } = get();
+      const { sessionLocked, session, capital, timer } = get();
       if (sessionLocked) return;
 
       // Il manque un réglage : on ouvre la préparation à la bonne étape
@@ -211,15 +211,8 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         if (remaining === 0) get().stopSession("timer");
       }, 1000);
 
-      const { pendingMethods, cyclicMode } = useCommonMethodsStore.getState();
-      saveSetup({
-        capital: capital.current,
-        duration: timer.duration,
-        maxLoss: limits.maxLoss,
-        targetProfit: limits.targetProfit,
-        pendingMethods,
-        cyclicMode,
-      });
+      const setup = loadSetup();
+      if (setup) saveSetup({ ...setup, started: true });
 
       useMethodManagerStore.getState().startFirstMethod();
     },

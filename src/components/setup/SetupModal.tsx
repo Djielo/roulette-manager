@@ -43,7 +43,7 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
 
   const isReady = step === SETUP_STEPS.ready;
   const canStart = isReady && waitSeconds === 0;
-  const canSkip = loadSetup() !== null && !edited && errors.length === 0;
+  const canSkip = loadSetup()?.started && !edited && errors.length === 0;
 
   const goTo = (nextStep: number | null) => {
     setEdited(false);
