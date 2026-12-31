@@ -1,11 +1,13 @@
 import { FC } from "react";
 import { useRouletteStore } from "../../store/useRouletteStore";
+import { getZeros, useSettingsStore } from "../../store/useSettingsStore";
 import { RouletteNumber } from "../../types/roulette";
 import { formatRouletteNumber, isRed } from "../../utils/rouletteUtils";
 import BetsOverlay from "./BetsOverlay";
 
 const RouletteTable: FC = () => {
   const { bets, addSpin } = useRouletteStore();
+  const zeros = getZeros(useSettingsStore((state) => state.doubleZero));
 
   const renderNumber = (number: number) => (
     <div
@@ -40,8 +42,8 @@ const RouletteTable: FC = () => {
         <div className="relative aspect-[14/4.6] text-[clamp(0.6rem,2.2cqw,1rem)] leading-none">
           {/* Grille du tapis */}
           <div className="grid grid-cols-14 grid-rows-5 gap-tapis h-full">
-            <div className="row-span-3 grid grid-rows-2 gap-tapis">
-              {[0, 37].map((num) => renderNumber(num))}
+            <div className="row-span-3 grid auto-rows-fr gap-tapis">
+              {zeros.map((num) => renderNumber(num))}
         </div>
 
         <div className="col-span-12 row-span-3 grid grid-rows-3 gap-tapis">

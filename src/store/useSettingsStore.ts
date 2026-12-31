@@ -4,6 +4,8 @@ import { persist } from "zustand/middleware";
 interface SettingsStore {
   waitMinutes: number; // Attente entre deux sessions (0 = aucune)
   setWaitMinutes: (value: number) => void;
+  doubleZero: boolean; // Table à deux zéros (0 et 00), sinon un seul 0
+  setDoubleZero: (value: boolean) => void;
 }
 
 // Paramètres gardés dans le navigateur
@@ -12,10 +14,16 @@ export const useSettingsStore = create<SettingsStore>()(
     (set) => ({
       waitMinutes: 60,
       setWaitMinutes: (waitMinutes) => set({ waitMinutes }),
+      doubleZero: true,
+      setDoubleZero: (doubleZero) => set({ doubleZero }),
     }),
     { name: "settings" }
   )
 );
+
+// Zéros présents sur la table (37 = 00)
+export const getZeros = (doubleZero: boolean): number[] =>
+  doubleZero ? [0, 37] : [0];
 
 // Secondes à attendre avant la prochaine session (0 = possible tout de suite)
 export const getWaitSeconds = (lastSessionEndTime: number | null): number => {

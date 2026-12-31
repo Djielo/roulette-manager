@@ -1,6 +1,7 @@
 import { FC } from "react";
 import BetMarker from "./BetMaker";
 import type { Bet as MethodBet } from "../../methods/types";
+import { getZeros, useSettingsStore } from "../../store/useSettingsStore";
 import { round } from "../../utils/rouletteUtils";
 import {
   CarreValueHight,
@@ -31,6 +32,7 @@ interface BetsOverlayProps {
 
 const BetsOverlay: FC<BetsOverlayProps> = ({ bets: allBets }) => {
   const bets = merge(allBets);
+  const zeros = getZeros(useSettingsStore((state) => state.doubleZero));
 
   // Case du tapis, avec son jeton posé sur le bord du haut
   const renderCell = (type: Bet["type"], value: number | string) => {
@@ -51,8 +53,8 @@ const BetsOverlay: FC<BetsOverlayProps> = ({ bets: allBets }) => {
 
   return (
     <div className="grid grid-cols-14 grid-rows-5 gap-tapis h-full">
-      <div className="row-span-3 row-start-1 grid grid-rows-2 gap-tapis">
-        {[0, 37].map((num) => renderCell("number", num))}
+      <div className="row-span-3 row-start-1 grid auto-rows-fr gap-tapis">
+        {zeros.map((num) => renderCell("number", num))}
       </div>
 
       <div className="col-span-12 col-start-2 row-start-1 row-span-3 grid grid-rows-3 gap-tapis">

@@ -17,6 +17,7 @@ export interface StoreActions {
   startFirstMethod: () => void;
   finishGame: () => void;
   toggleCatchUp: () => void;
+  replaceBets: () => void;
   switchToNextMethod: (currentMethodId: string) => void;
   playNumber: (methodId: string, number: number) => void;
 }
@@ -86,6 +87,14 @@ export const useMethodManagerStore = create<StoreState & StoreActions>(
         } else {
           placeBets(activeMethodId);
         }
+      },
+
+      // Changement de table : les mises sont reprises puis reposées
+      replaceBets: () => {
+        const { activeMethodId } = useCommonMethodsStore.getState();
+        if (!activeMethodId || get().isCatchingUp) return;
+        useMethodCapitalStore.getState().refundBets(activeMethodId);
+        placeBets(activeMethodId);
       },
 
       // Méthode suivante dans l'ordre choisi ; en mode cyclique, on repart du début

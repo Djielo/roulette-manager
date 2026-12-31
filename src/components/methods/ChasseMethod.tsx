@@ -1,5 +1,6 @@
 import { FC } from "react";
-import { useChasseStore } from "../../store/useChasseStore";
+import { getPlayedNumbers, useChasseStore } from "../../store/useChasseStore";
+import { useSettingsStore } from "../../store/useSettingsStore";
 import { formatRouletteNumber } from "../../utils/rouletteUtils";
 
 // Affichage seul : le déroulement est géré dans useMethodManagerStore
@@ -12,6 +13,7 @@ const ChasseMethod: FC = () => {
     selectedNumbers,
     displayedNumbers,
   } = useChasseStore((state) => state.chasseState);
+  const doubleZero = useSettingsStore((state) => state.doubleZero);
 
   // Helper pour obtenir la couleur du bouton selon le nombre de sorties
   const getButtonColor = (number: number) => {
@@ -25,7 +27,7 @@ const ChasseMethod: FC = () => {
   const numbersToDisplay =
     phase === "observation"
       ? displayedNumbers
-      : selectedNumbers;
+      : getPlayedNumbers(selectedNumbers, doubleZero);
 
   return (
     <div className="p-4 court:p-1">

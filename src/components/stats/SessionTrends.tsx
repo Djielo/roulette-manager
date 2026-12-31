@@ -1,5 +1,6 @@
 import { FC } from "react";
 import { useCommonMethodsStore } from "../../store/useCommonMethodsStore";
+import { useSettingsStore } from "../../store/useSettingsStore";
 import { formatRouletteNumber, isRed } from "../../utils/rouletteUtils";
 
 const isZero = (n: number) => n === 0 || n === 37;
@@ -9,7 +10,7 @@ const GROUPS: { label: string; test: (n: number) => boolean }[][] = [
   [
     { label: "Rouge", test: isRed },
     { label: "Noir", test: (n) => !isZero(n) && !isRed(n) },
-    { label: "0 / 00", test: isZero },
+    { label: "0", test: isZero },
   ],
   [
     { label: "Pair", test: (n) => !isZero(n) && n % 2 === 0 },
@@ -35,6 +36,8 @@ const GROUPS: { label: string; test: (n: number) => boolean }[][] = [
 const SessionTrends: FC = () => {
   const history = useCommonMethodsStore((state) => state.history);
   const numbers: number[] = history.map((s) => s.number);
+  const doubleZero = useSettingsStore((state) => state.doubleZero);
+  const zeroLabel = doubleZero || numbers.includes(37) ? "0 / 00" : "0";
 
   if (numbers.length === 0) {
     return (
@@ -80,7 +83,7 @@ const SessionTrends: FC = () => {
                   style={{ width: `${percent}%` }}
                 />
                 <div className="relative flex flex-wrap justify-between gap-x-2 px-2 py-0.5">
-                  <span>{label}</span>
+                  <span>{test === isZero ? zeroLabel : label}</span>
                   <span>
                     {count} ({percent}%)
                   </span>
