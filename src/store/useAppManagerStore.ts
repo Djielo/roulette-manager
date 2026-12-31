@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clearSetup, loadSetup, saveSetup } from "../utils/savedSetup";
 import { useChasseStore } from "./useChasseStore";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodCapitalStore } from "./useMethodCapitalStore";
@@ -36,6 +37,21 @@ export interface SessionState {
   isActive: boolean;
   stoppedBy: StopReason | null;
   lastSessionEndTime: number | null;
+  startIndex: number; // Position du premier numéro de la session dans l'historique
+}
+
+// Étapes de la fenêtre de préparation
+export const SETUP_STEPS = {
+  capital: 1, // Capital et sécurité
+  session: 2, // Choix et configuration des méthodes
+  settings: 3, // Paramètres
+  ready: 4, // Récapitulatif et démarrage
+} as const;
+
+export interface StartError {
+  step: number; // Étape où corriger le problème
+  message: string;
+  unconfigured?: boolean; // Mise de base jamais validée
 }
 
 export interface StoreState {
@@ -47,6 +63,7 @@ export interface StoreState {
   isPlaying: boolean;
   validationErrors: string[];
   notice: string | null; // Message d'information (fin de session, etc.)
+  setupStep: number | null; // Étape affichée, null = fenêtre fermée
 }
 
 export interface StoreActions {
@@ -58,7 +75,8 @@ export interface StoreActions {
   stopSession: (reason: StopReason) => void;
   checkLimits: () => boolean;
   reset: () => void;
-  validateStartConditions: () => boolean;
+  getStartErrors: () => StartError[];
+  setSetupStep: (step: number | null) => void;
   showError: (message: string) => void;
   clearValidationErrors: () => void;
   clearNotice: () => void;
@@ -78,6 +96,7 @@ const DEFAULT_SESSION: SessionState = {
   isActive: false,
   stoppedBy: null,
   lastSessionEndTime: null,
+  startIndex: 0,
 };
 
 // Heure de fin gardée dans le navigateur : recharger la page n'annule pas l'attente
@@ -96,14 +115,23 @@ const STOP_MESSAGES: Record<StopReason, string> = {
   methodsDone: "Session terminée : toutes les méthodes ont été jouées.",
 };
 
+// Dernière préparation, reprise à l'ouverture de la page
+const saved = loadSetup();
+
 // Un seul chronomètre à la fois pour toute l'application
 let timerId: ReturnType<typeof setInterval> | undefined;
 
 export const useAppManagerStore = create<StoreState & StoreActions>(
   (set, get) => ({
-    capital: DEFAULT_CAPITAL,
-    timer: DEFAULT_TIMER,
-    limits: DEFAULT_LIMITS,
+    capital: saved
+      ? { ...DEFAULT_CAPITAL, initial: saved.capital, current: saved.capital }
+      : DEFAULT_CAPITAL,
+    timer: saved
+      ? { duration: saved.duration, remaining: saved.duration * 60 }
+      : DEFAULT_TIMER,
+    limits: saved
+      ? { maxLoss: saved.maxLoss, targetProfit: saved.targetProfit }
+      : DEFAULT_LIMITS,
     session: {
       ...DEFAULT_SESSION,
       lastSessionEndTime: Number(localStorage.getItem(END_TIME_KEY)) || null,
@@ -112,6 +140,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     isPlaying: false,
     validationErrors: [],
     notice: null,
+    setupStep: SETUP_STEPS.capital, // La préparation s'ouvre à chaque arrivée
 
     setCapital: (type, value) => {
       set((state) => {
@@ -144,8 +173,15 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     },
 
     togglePlay: () => {
-      const { sessionLocked, session, capital, timer } = get();
+      const { sessionLocked, session, capital, timer, limits } = get();
       if (sessionLocked) return;
+
+      // Il manque un réglage : on ouvre la préparation à la bonne étape
+      const [error] = get().getStartErrors();
+      if (error) {
+        set({ setupStep: error.step });
+        return;
+      }
 
       // Délai de sécurité entre deux sessions, réglable dans les paramètres
       const { waitMinutes } = useSettingsStore.getState();
@@ -161,16 +197,20 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         }
       }
 
-      if (!get().validateStartConditions()) return;
-
       // La nouvelle session part du capital actuel
       get().setCapital("initial", capital.current);
       set({
         isPlaying: true,
         sessionLocked: true,
         notice: null,
+        setupStep: null,
+        validationErrors: [],
         timer: { ...timer, remaining: timer.duration * 60 },
-        session: { ...DEFAULT_SESSION, isActive: true },
+        session: {
+          ...DEFAULT_SESSION,
+          isActive: true,
+          startIndex: useCommonMethodsStore.getState().history.length,
+        },
       });
 
       // Chronomètre calé sur l'heure de fin
@@ -183,7 +223,17 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         if (remaining === 0) get().stopSession("timer");
       }, 1000);
 
-      const { methods, pendingMethods } = useCommonMethodsStore.getState();
+      const { methods, pendingMethods, cyclicMode } =
+        useCommonMethodsStore.getState();
+      saveSetup({
+        capital: capital.current,
+        duration: timer.duration,
+        maxLoss: limits.maxLoss,
+        targetProfit: limits.targetProfit,
+        pendingMethods,
+        cyclicMode,
+      });
+
       const skipped = methods.filter(
         (m) => pendingMethods.includes(m.id) && !m.ready
       );
@@ -214,6 +264,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         sessionLocked: false,
         notice: STOP_MESSAGES[reason],
         session: {
+          ...get().session,
           isActive: false,
           stoppedBy: reason,
           lastSessionEndTime: saveEndTime(),
@@ -238,6 +289,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
 
     reset: () => {
       clearInterval(timerId);
+      clearSetup();
       const { session } = get();
 
       set({
@@ -262,23 +314,25 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       useChasseStore.getState().initializeChasse();
     },
 
-    validateStartConditions: () => {
+    getStartErrors: () => {
       const { capital, timer, limits } = get();
       const { pendingMethods, methods } = useCommonMethodsStore.getState();
       const { methodConfigs } = useMethodConfigStore.getState();
-      const errors: string[] = [];
+      const errors: StartError[] = [];
+      const add = (step: number, message: string) =>
+        errors.push({ step, message });
 
       if (capital.current < 30) {
-        errors.push("Le capital de départ doit être d'au moins 30€");
+        add(SETUP_STEPS.capital, "Le capital de départ doit être d'au moins 30€");
       }
       if (timer.duration <= 0) {
-        errors.push("Le temps de jeu doit être positif");
+        add(SETUP_STEPS.capital, "Le temps de jeu doit être positif");
       }
       if (limits.maxLoss <= 0 || limits.maxLoss > 100) {
-        errors.push("La perte maximale doit être comprise entre 0 et 100 %");
+        add(SETUP_STEPS.capital, "La perte maximale doit être comprise entre 0 et 100 %");
       }
       if (limits.targetProfit <= 0) {
-        errors.push("L'objectif de gain doit être positif");
+        add(SETUP_STEPS.capital, "L'objectif de gain doit être positif");
       }
 
       const selected = methods.filter((m) => pendingMethods.includes(m.id));
@@ -286,23 +340,26 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         (m) => !methodConfigs[m.id]?.isConfigured
       );
       if (selected.length === 0) {
-        errors.push("Aucune méthode n'a été sélectionnée");
+        add(SETUP_STEPS.session, "Choisissez au moins une méthode");
       } else if (!selected.some((m) => m.ready)) {
-        errors.push(
+        add(
+          SETUP_STEPS.session,
           `Pas encore programmé : ${selected.map((m) => m.name).join(", ")}`
         );
       } else if (unconfigured.length > 0) {
-        errors.push(
-          `Les méthodes suivantes ne sont pas configurées : ${unconfigured
+        errors.push({
+          step: SETUP_STEPS.session,
+          message: `Les méthodes suivantes ne sont pas configurées : ${unconfigured
             .map((m) => m.name)
-            .join(", ")}`
-        );
+            .join(", ")}`,
+          unconfigured: true,
+        });
       }
 
-      set({ validationErrors: errors });
-      return errors.length === 0;
+      return errors;
     },
 
+    setSetupStep: (step) => set({ setupStep: step }),
     showError: (message) => set({ validationErrors: [message] }),
     clearValidationErrors: () => set({ validationErrors: [] }),
     clearNotice: () => set({ notice: null }),

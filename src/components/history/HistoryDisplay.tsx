@@ -1,18 +1,15 @@
 import { FC } from "react";
 import { useCommonMethodsStore } from "../../store/useCommonMethodsStore";
-import { formatRouletteNumber } from "../../utils/rouletteUtils";
+import { formatRouletteNumber, isRed } from "../../utils/rouletteUtils";
 
 const HistoryDisplay: FC = () => {
   const history = useCommonMethodsStore((state) => state.history);
 
   const renderNumber = (number: number) => {
-    const isRed = [
-      1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36,
-    ].includes(number);
     const bgColor =
       number === 0 || number === 37
         ? "bg-roulette-green"
-        : isRed
+        : isRed(number)
         ? "bg-roulette-red"
         : "bg-roulette-black";
 

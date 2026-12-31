@@ -66,6 +66,11 @@ export const useMethodManagerStore = create<StoreActions>((_set, get) => ({
         .getMethodConfig(methodId);
       const won = selectedNumbers.includes(number);
       useMethodCapitalStore.getState().settleBets(methodId, won ? betUnit : 0);
+      useCommonMethodsStore.getState().addStats(methodId, {
+        wins: won ? 1 : 0,
+        losses: won ? 0 : 1,
+        profit: (won ? betUnit * 36 : 0) - betUnit * selectedNumbers.length,
+      });
       chasse.decrementPlayTours();
     } else {
       chasse.updateChasseState();

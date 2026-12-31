@@ -1,7 +1,7 @@
 import { FC } from "react";
 import { useRouletteStore } from "../../store/useRouletteStore";
 import { RouletteNumber } from "../../types/roulette";
-import { formatRouletteNumber } from "../../utils/rouletteUtils";
+import { formatRouletteNumber, isRed } from "../../utils/rouletteUtils";
 import BetsOverlay from "./BetsOverlay";
 
 const RouletteTable: FC = () => {
@@ -41,10 +41,7 @@ const RouletteTable: FC = () => {
 
   const getNumberColor = (num: number) => {
     if (num === 0 || num === 37) return "bg-roulette-green";
-    const redNumbers = [
-      1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36,
-    ];
-    return redNumbers.includes(num) ? "bg-roulette-red" : "bg-roulette-black";
+    return isRed(num) ? "bg-roulette-red" : "bg-roulette-black";
   };
 
   // Le tapis garde toujours les mêmes proportions : tout dépend de sa largeur (cqw)

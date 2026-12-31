@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { MethodStats } from "../types/manager";
 import { Method } from "../types/methodsTypes";
 import { RouletteNumber } from "../types/roulette";
+import { loadSetup } from "../utils/savedSetup";
 import { useAppManagerStore } from "./useAppManagerStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
 
@@ -22,6 +23,7 @@ export interface StoreState {
 
 export interface StoreActions {
   addSpin: (number: RouletteNumber) => void;
+  addStats: (methodId: string, added: Partial<MethodStats>) => void;
   setActiveMethod: (id: string | null) => void;
   toggleCyclicMode: () => void;
   reorderMethods: (startIndex: number, endIndex: number) => void;
@@ -46,9 +48,16 @@ const DEFAULT_STATE: StoreState = {
   pendingMethods: [],
 };
 
+// Dernière sélection, reprise à l'ouverture de la page
+const saved = loadSetup();
+
 export const useCommonMethodsStore = create<StoreState & StoreActions>(
   (set, get) => ({
     ...DEFAULT_STATE,
+    cyclicMode: saved?.cyclicMode ?? DEFAULT_STATE.cyclicMode,
+    pendingMethods: (saved?.pendingMethods ?? []).filter((id) =>
+      DEFAULT_METHODS.some((m) => m.id === id)
+    ),
 
     addSpin: (number) => {
       const app = useAppManagerStore.getState();
@@ -58,26 +67,32 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
         return;
       }
 
+      set((state) => ({
+        history: [
+          ...state.history,
+          { number, timestamp: Date.now(), methodId: activeMethodId },
+        ],
+      }));
+      get().addStats(activeMethodId, { spinsCount: 1 });
+
+      useMethodManagerStore.getState().playNumber(activeMethodId, number);
+    },
+
+    addStats: (methodId, { wins = 0, losses = 0, profit = 0, spinsCount = 0 }) => {
       set((state) => {
-        const stats = state.stats[activeMethodId] || {
-          wins: 0,
-          losses: 0,
-          profit: 0,
-          spinsCount: 0,
-        };
+        const stats = state.stats[methodId];
         return {
-          history: [
-            ...state.history,
-            { number, timestamp: Date.now(), methodId: activeMethodId },
-          ],
           stats: {
             ...state.stats,
-            [activeMethodId]: { ...stats, spinsCount: stats.spinsCount + 1 },
+            [methodId]: {
+              wins: (stats?.wins ?? 0) + wins,
+              losses: (stats?.losses ?? 0) + losses,
+              profit: (stats?.profit ?? 0) + profit,
+              spinsCount: (stats?.spinsCount ?? 0) + spinsCount,
+            },
           },
         };
       });
-
-      useMethodManagerStore.getState().playNumber(activeMethodId, number);
     },
 
     setActiveMethod: (id) => set({ activeMethodId: id }),

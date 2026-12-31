@@ -5,7 +5,10 @@ import type { Method } from "../../types/methodsTypes";
 import MethodConfig from "../config/MethodConfig";
 import HistoryDisplay from "../history/HistoryDisplay";
 import MethodsModal from "../modal/MethodsModal";
+import SetupModal from "../setup/SetupModal";
 import NumberField from "../shared/NumberField";
+import MethodStats from "../stats/MethodStats";
+import SessionTrends from "../stats/SessionTrends";
 
 const MethodManager: FC = () => {
   const [activeTab, setActiveTab] = useState<"history" | "stats" | "trends">(
@@ -38,7 +41,7 @@ const MethodManager: FC = () => {
           <h3 className="font-semibold mb-2 court:mb-1 text-roulette-gold">
             Gestion du Capital
           </h3>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 items-end gap-4">
             <div>
               <label className="block text-roulette-gold/80 text-sm">
                 Capital Initial:
@@ -84,10 +87,10 @@ const MethodManager: FC = () => {
           <h3 className="font-semibold mb-2 court:mb-1 text-roulette-gold">
             Gestion de la sécurité
           </h3>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 items-end gap-4">
             <div>
               <label className="block text-roulette-gold/80 text-sm">
-                Temps (min):
+                Temps d'une session (min):
               </label>
               <NumberField
                 disabled={sessionLocked}
@@ -184,9 +187,9 @@ const MethodManager: FC = () => {
 
       {/* Section historique et stats */}
       <div className="border-2 border-roulette-gold/30 p-4 court:p-3 rounded-lg flex-1 min-w-0 min-h-0 flex flex-col order-3">
-        <div className="flex gap-4 mb-4 court:mb-2">
+        <div className="flex gap-4 court:gap-3 mb-4 court:mb-2">
           <button
-            className={`text-roulette-gold/80 px-2 py-2 court:py-1 text-sm ${
+            className={`text-roulette-gold/80 px-2 court:px-1 py-2 court:py-1 text-sm ${
               activeTab === "history" ? "border-b-2 border-roulette-gold" : ""
             }`}
             onClick={() => setActiveTab("history")}
@@ -194,7 +197,7 @@ const MethodManager: FC = () => {
             Historique
           </button>
           <button
-            className={`text-roulette-gold/80 px-2 py-2 court:py-1 text-sm ${
+            className={`text-roulette-gold/80 px-2 court:px-1 py-2 court:py-1 text-sm ${
               activeTab === "stats" ? "border-b-2 border-roulette-gold" : ""
             }`}
             onClick={() => setActiveTab("stats")}
@@ -202,7 +205,7 @@ const MethodManager: FC = () => {
             Statistiques des méthodes
           </button>
           <button
-            className={`text-roulette-gold/80 px-2 py-2 court:py-1 text-sm ${
+            className={`text-roulette-gold/80 px-2 court:px-1 py-2 court:py-1 text-sm ${
               activeTab === "trends" ? "border-b-2 border-roulette-gold" : ""
             }`}
             onClick={() => setActiveTab("trends")}
@@ -213,12 +216,8 @@ const MethodManager: FC = () => {
 
         <div className="bg-roulette-roi p-4 court:p-2 rounded h-48 large:h-auto large:flex-1 large:min-h-0">
           {activeTab === "history" && <HistoryDisplay />}
-          {activeTab === "stats" && (
-            <div className="text-white">Statistiques des méthodes</div>
-          )}
-          {activeTab === "trends" && (
-            <div className="text-white">Tendances de la session</div>
-          )}
+          {activeTab === "stats" && <MethodStats />}
+          {activeTab === "trends" && <SessionTrends />}
         </div>
       </div>
 
@@ -230,6 +229,8 @@ const MethodManager: FC = () => {
           onClose={() => setConfigMethodId(null)}
         />
       )}
+
+      <SetupModal />
 
       <MethodsModal
         isOpen={methodsModalOpen}

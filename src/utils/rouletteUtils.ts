@@ -6,3 +6,9 @@
 export const formatRouletteNumber = (number: number): string | number => {
   return number === 37 ? "00" : number;
 };
+
+const RED_NUMBERS = [
+  1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36,
+];
+
+export const isRed = (number: number): boolean => RED_NUMBERS.includes(number);
