@@ -5,7 +5,7 @@ import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodCapitalStore } from "./useMethodCapitalStore";
 import { useMethodConfigStore } from "./useMethodConfigStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
-import { useSettingsStore } from "./useSettingsStore";
+import { getWaitSeconds } from "./useSettingsStore";
 
 export interface Capital {
   initial: number; // Capital au début de la session
@@ -51,7 +51,6 @@ export const SETUP_STEPS = {
 export interface StartError {
   step: number; // Étape où corriger le problème
   message: string;
-  unconfigured?: boolean; // Mise de base jamais validée
 }
 
 export interface StoreState {
@@ -183,19 +182,8 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         return;
       }
 
-      // Délai de sécurité entre deux sessions, réglable dans les paramètres
-      const { waitMinutes } = useSettingsStore.getState();
-      if (session.lastSessionEndTime) {
-        const minutes = (Date.now() - session.lastSessionEndTime) / 60000;
-        if (minutes < waitMinutes) {
-          get().showError(
-            `Vous devez attendre encore ${Math.ceil(
-              waitMinutes - minutes
-            )} min avant de pouvoir démarrer une nouvelle session`
-          );
-          return;
-        }
-      }
+      // Délai de sécurité entre deux sessions : le décompte est affiché à l'écran
+      if (getWaitSeconds(session.lastSessionEndTime) > 0) return;
 
       // La nouvelle session part du capital actuel
       get().setCapital("initial", capital.current);
@@ -252,11 +240,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       if (!get().isPlaying) return;
       clearInterval(timerId);
 
-      // Les mises posées pour le tour suivant ne seront pas jouées : on les rend
-      const { activeMethodId } = useCommonMethodsStore.getState();
-      if (activeMethodId) {
-        useMethodCapitalStore.getState().refundBets(activeMethodId);
-      }
+      useMethodManagerStore.getState().finishGame();
 
       // Déverrouiller : réglages modifiables et nouvelle session possible
       set({
@@ -347,13 +331,10 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
           `Pas encore programmé : ${selected.map((m) => m.name).join(", ")}`
         );
       } else if (unconfigured.length > 0) {
-        errors.push({
-          step: SETUP_STEPS.session,
-          message: `Les méthodes suivantes ne sont pas configurées : ${unconfigured
-            .map((m) => m.name)
-            .join(", ")}`,
-          unconfigured: true,
-        });
+        add(
+          SETUP_STEPS.session,
+          `À configurer avec ⚙️ : ${unconfigured.map((m) => m.name).join(", ")}`
+        );
       }
 
       return errors;

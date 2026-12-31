@@ -23,7 +23,7 @@ export interface StoreState {
 
 export interface StoreActions {
   addSpin: (number: RouletteNumber) => void;
-  addStats: (methodId: string, added: Partial<MethodStats>) => void;
+  recordGame: (methodId: string, result: number) => void;
   setActiveMethod: (id: string | null) => void;
   toggleCyclicMode: () => void;
   reorderMethods: (startIndex: number, endIndex: number) => void;
@@ -48,12 +48,25 @@ const DEFAULT_STATE: StoreState = {
   pendingMethods: [],
 };
 
+export const NO_STATS: MethodStats = { wins: 0, losses: 0, draws: 0, profit: 0 };
+
+// Statistiques gardées dans le navigateur jusqu'à la réinitialisation
+const STATS_KEY = "methodStats";
+const loadStats = (): Record<string, MethodStats> => {
+  try {
+    return JSON.parse(localStorage.getItem(STATS_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+};
+
 // Dernière sélection, reprise à l'ouverture de la page
 const saved = loadSetup();
 
 export const useCommonMethodsStore = create<StoreState & StoreActions>(
   (set, get) => ({
     ...DEFAULT_STATE,
+    stats: loadStats(),
     cyclicMode: saved?.cyclicMode ?? DEFAULT_STATE.cyclicMode,
     pendingMethods: (saved?.pendingMethods ?? []).filter((id) =>
       DEFAULT_METHODS.some((m) => m.id === id)
@@ -73,26 +86,24 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
           { number, timestamp: Date.now(), methodId: activeMethodId },
         ],
       }));
-      get().addStats(activeMethodId, { spinsCount: 1 });
 
       useMethodManagerStore.getState().playNumber(activeMethodId, number);
     },
 
-    addStats: (methodId, { wins = 0, losses = 0, profit = 0, spinsCount = 0 }) => {
-      set((state) => {
-        const stats = state.stats[methodId];
-        return {
-          stats: {
-            ...state.stats,
-            [methodId]: {
-              wins: (stats?.wins ?? 0) + wins,
-              losses: (stats?.losses ?? 0) + losses,
-              profit: (stats?.profit ?? 0) + profit,
-              spinsCount: (stats?.spinsCount ?? 0) + spinsCount,
-            },
-          },
-        };
-      });
+    // Une partie de la méthode est terminée : résultat en euros
+    recordGame: (methodId, result) => {
+      const stats = get().stats[methodId] ?? NO_STATS;
+      const updated = {
+        ...get().stats,
+        [methodId]: {
+          wins: stats.wins + (result > 0 ? 1 : 0),
+          losses: stats.losses + (result < 0 ? 1 : 0),
+          draws: stats.draws + (result === 0 ? 1 : 0),
+          profit: Number((stats.profit + result).toFixed(2)),
+        },
+      };
+      localStorage.setItem(STATS_KEY, JSON.stringify(updated));
+      set({ stats: updated });
     },
 
     setActiveMethod: (id) => set({ activeMethodId: id }),
@@ -121,6 +132,9 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
       ];
     },
 
-    reset: () => set(DEFAULT_STATE),
+    reset: () => {
+      localStorage.removeItem(STATS_KEY);
+      set(DEFAULT_STATE);
+    },
   })
 );

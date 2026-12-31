@@ -8,6 +8,7 @@ import { useMethodConfigStore } from "./useMethodConfigStore";
 
 export interface StoreActions {
   startFirstMethod: () => void;
+  finishGame: () => void;
   switchToNextMethod: (currentMethodId: string) => void;
   playNumber: (methodId: string, number: number) => void;
 }
@@ -42,8 +43,25 @@ export const useMethodManagerStore = create<StoreActions>((_set, get) => ({
     if (first) startMethod(first);
   },
 
+  // Fin de la partie en cours : mises rendues, résultat compté, panneau vidé
+  finishGame: () => {
+    const { activeMethodId, recordGame, setActiveMethod } =
+      useCommonMethodsStore.getState();
+    if (!activeMethodId) return;
+
+    useMethodCapitalStore.getState().refundBets(activeMethodId);
+    const { initial, current } =
+      useMethodCapitalStore.getState().methodCapital[activeMethodId];
+    // Une partie arrêtée avant le premier tour de jeu ne compte pas
+    if (useChasseStore.getState().chasseState.playCount > 0) {
+      recordGame(activeMethodId, Number((current - initial).toFixed(2)));
+    }
+    setActiveMethod(null);
+  },
+
   // Méthode suivante dans l'ordre choisi ; en mode cyclique, on repart du début
   switchToNextMethod: (currentMethodId) => {
+    get().finishGame();
     const { pendingMethods, cyclicMode } = useCommonMethodsStore.getState();
     const index = pendingMethods.indexOf(currentMethodId);
     const following = pendingMethods.slice(index + 1);
@@ -66,11 +84,6 @@ export const useMethodManagerStore = create<StoreActions>((_set, get) => ({
         .getMethodConfig(methodId);
       const won = selectedNumbers.includes(number);
       useMethodCapitalStore.getState().settleBets(methodId, won ? betUnit : 0);
-      useCommonMethodsStore.getState().addStats(methodId, {
-        wins: won ? 1 : 0,
-        losses: won ? 0 : 1,
-        profit: (won ? betUnit * 36 : 0) - betUnit * selectedNumbers.length,
-      });
       chasse.decrementPlayTours();
     } else {
       chasse.updateChasseState();

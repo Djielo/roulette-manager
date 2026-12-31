@@ -28,7 +28,7 @@ const Alert: FC = () => {
   );
 
   return (
-    <div className="fixed top-4 right-4 z-[9999] w-96 max-w-[calc(100vw-2rem)]">
+    <div className="fixed top-14 right-4 large:top-2 large:right-16 z-[9999] w-96 max-w-[calc(100vw-2rem)]">
       {validationErrors.map((error) =>
         renderMessage(error, "bg-red-900 border-red-500", clearValidationErrors)
       )}

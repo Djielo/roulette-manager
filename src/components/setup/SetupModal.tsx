@@ -1,4 +1,5 @@
 import { FC, FormEvent, ReactNode, useState } from "react";
+import { useWaitSeconds } from "../../hooks/useWaitSeconds";
 import { SETUP_STEPS } from "../../store/useAppManagerStore";
 import { useRouletteStore } from "../../store/useRouletteStore";
 import { useSettingsStore } from "../../store/useSettingsStore";
@@ -6,6 +7,7 @@ import { loadSetup } from "../../utils/savedSetup";
 import CyclicMode from "../modal/CyclicMode";
 import MethodsList from "../modal/MethodsList";
 import NumberField from "../shared/NumberField";
+import WaitCountdown from "../shared/WaitCountdown";
 
 const TITLES: Record<number, string> = {
   [SETUP_STEPS.capital]: "Gestion du capital et de la sécurité",
@@ -28,10 +30,12 @@ const inputStyle = "bg-roulette-roi text-white text-base p-2 rounded w-full";
 const formatNumber = (value: number) => String(value).replace(".", ",");
 
 // Préparation de la session, bloc par bloc, jusqu'au bouton Démarrer
-const SetupModal: FC = () => {
+const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
+  onConfigure,
+}) => {
   const store = useRouletteStore();
   const { waitMinutes, setWaitMinutes } = useSettingsStore();
-  const [betUnits, setBetUnits] = useState<Record<string, number>>({});
+  const waitSeconds = useWaitSeconds();
   const [edited, setEdited] = useState(false); // Bloc affiché modifié
   const { setupStep: step } = store;
 
@@ -40,21 +44,14 @@ const SetupModal: FC = () => {
   const selected = store
     .getSortedMethods()
     .filter((m) => store.pendingMethods.includes(m.id));
-  const betUnit = (id: string) =>
-    betUnits[id] ?? store.getMethodConfig(id).betUnit;
 
   const errors = store
     .getStartErrors()
-    .filter((error) => error.step === step && !error.unconfigured)
+    .filter((error) => error.step === step)
     .map((error) => error.message);
-  if (
-    step === SETUP_STEPS.session &&
-    selected.some((m) => betUnit(m.id) <= 0)
-  ) {
-    errors.push("La mise de base doit être positive");
-  }
 
   const isReady = step === SETUP_STEPS.ready;
+  const canStart = isReady && waitSeconds === 0;
   const canSkip = loadSetup() !== null && !edited && errors.length === 0;
 
   const goTo = (nextStep: number | null) => {
@@ -62,14 +59,15 @@ const SetupModal: FC = () => {
     store.setSetupStep(nextStep);
   };
 
+  // Signale le bloc comme modifié, puis enregistre la valeur
+  const edit = (save: (value: number) => void) => (value: number) => {
+    setEdited(true);
+    save(value);
+  };
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (errors.length > 0) return;
-    if (step === SETUP_STEPS.session) {
-      selected.forEach((m) =>
-        store.updateMethodConfig(m.id, { betUnit: betUnit(m.id) })
-      );
-    }
     if (isReady) store.togglePlay();
     else goTo(step + 1);
   };
@@ -81,7 +79,7 @@ const SetupModal: FC = () => {
     ["Objectif gain", `${formatNumber(store.limits.targetProfit)}%`],
     ...selected.map((m) => [
       m.name,
-      m.ready ? `mise ${formatNumber(betUnit(m.id))}€` : "bientôt disponible",
+      m.ready ? `mise ${formatNumber(store.getMethodConfig(m.id).betUnit)}€` : "bientôt disponible",
     ]),
     ["Mode cyclique", store.cyclicMode ? "oui" : "non"],
     ["Attente entre deux sessions", `${waitMinutes} min`],
@@ -125,14 +123,15 @@ const SetupModal: FC = () => {
                 <NumberField
                   decimal
                   value={store.capital.current}
-                  onChange={(value) => store.setCapital("initial", value)}
+                  min={30}
+                  onChange={edit((value) => store.setCapital("initial", value))}
                   className={inputStyle}
                 />
               </Field>
               <Field label="Temps d'une session (min)">
                 <NumberField
                   value={store.timer.duration}
-                  onChange={store.setTimer}
+                  onChange={edit(store.setTimer)}
                   className={inputStyle}
                 />
               </Field>
@@ -140,7 +139,7 @@ const SetupModal: FC = () => {
                 <NumberField
                   decimal
                   value={store.limits.maxLoss}
-                  onChange={store.setMaxLoss}
+                  onChange={edit(store.setMaxLoss)}
                   className={inputStyle}
                 />
               </Field>
@@ -148,7 +147,7 @@ const SetupModal: FC = () => {
                 <NumberField
                   decimal
                   value={store.limits.targetProfit}
-                  onChange={store.setTargetProfit}
+                  onChange={edit(store.setTargetProfit)}
                   className={inputStyle}
                 />
               </Field>
@@ -159,27 +158,11 @@ const SetupModal: FC = () => {
             <>
               <div className="flex justify-between gap-4 text-sm">
                 <span className="text-white/70">
-                  Cochez les méthodes à jouer
+                  Cochez les méthodes, puis réglez-les avec ⚙️
                 </span>
                 <CyclicMode />
               </div>
-              <MethodsList />
-              {selected.length > 0 && (
-                <div className="grid grid-cols-2 gap-4 mt-4">
-                  {selected.map((m) => (
-                    <Field key={m.id} label={`${m.name} : mise de base (€)`}>
-                      <NumberField
-                        decimal
-                        value={betUnit(m.id)}
-                        onChange={(value) =>
-                          setBetUnits((units) => ({ ...units, [m.id]: value }))
-                        }
-                        className={inputStyle}
-                      />
-                    </Field>
-                  ))}
-                </div>
-              )}
+              <MethodsList onConfigure={onConfigure} />
             </>
           )}
 
@@ -188,7 +171,7 @@ const SetupModal: FC = () => {
               <NumberField
                 min={0}
                 value={waitMinutes}
-                onChange={setWaitMinutes}
+                onChange={edit(setWaitMinutes)}
                 className={inputStyle}
               />
             </Field>
@@ -206,6 +189,12 @@ const SetupModal: FC = () => {
                 </div>
               ))}
             </dl>
+          )}
+
+          {isReady && waitSeconds > 0 && (
+            <div className="mt-4">
+              <WaitCountdown />
+            </div>
           )}
 
           {errors.map((error) => (
@@ -232,15 +221,15 @@ const SetupModal: FC = () => {
                 disabled={errors.length > 0}
                 className="bg-roulette-navy text-white px-4 py-2 rounded border border-roulette-gold/50 hover:border-roulette-gold disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {canSkip ? "Passer" : "Valider"}
+                {canSkip ? "Passer" : "Suivant"}
               </button>
             )}
             {/* S'allume une fois tous les blocs validés ou passés */}
             <button
               type={isReady ? "submit" : "button"}
-              disabled={!isReady}
+              disabled={!canStart}
               className={`text-white px-4 py-2 rounded border ${
-                isReady
+                canStart
                   ? "bg-green-600 hover:bg-green-500 border-roulette-gold font-bold"
                   : "bg-roulette-green border-roulette-gold/30 opacity-40 cursor-not-allowed"
               }`}

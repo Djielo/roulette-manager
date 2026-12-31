@@ -7,6 +7,8 @@ import HistoryDisplay from "../history/HistoryDisplay";
 import MethodsModal from "../modal/MethodsModal";
 import SetupModal from "../setup/SetupModal";
 import NumberField from "../shared/NumberField";
+import { formatDuration } from "../../utils/rouletteUtils";
+import { useWaitSeconds } from "../../hooks/useWaitSeconds";
 import MethodStats from "../stats/MethodStats";
 import SessionTrends from "../stats/SessionTrends";
 
@@ -32,6 +34,7 @@ const MethodManager: FC = () => {
     pendingMethods,
     getSortedMethods,
   } = useRouletteStore();
+  const waitSeconds = useWaitSeconds();
 
   return (
     <div className="contents large:flex flex-col h-full gap-4 court:gap-3">
@@ -49,6 +52,7 @@ const MethodManager: FC = () => {
               <NumberField
                 decimal
                 disabled={sessionLocked}
+                min={30}
                 value={capital.initial}
                 onChange={(value) => setCapital("initial", value)}
               />
@@ -130,8 +134,7 @@ const MethodManager: FC = () => {
             </h3>
             {isPlaying && (
               <span className="text-sm text-white">
-                Temps restant : {Math.floor(timer.remaining / 60)}:
-                {String(timer.remaining % 60).padStart(2, "0")}
+                Temps restant : {formatDuration(timer.remaining)}
               </span>
             )}
           </div>
@@ -161,10 +164,12 @@ const MethodManager: FC = () => {
           <div className="flex gap-2">
             <button
               className={`bg-roulette-green text-white px-4 court:px-3 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold ${
-                sessionLocked ? "opacity-50 cursor-not-allowed" : ""
+                sessionLocked || waitSeconds > 0
+                  ? "opacity-50 cursor-not-allowed"
+                  : ""
               }`}
               onClick={togglePlay}
-              disabled={sessionLocked}
+              disabled={sessionLocked || waitSeconds > 0}
             >
               Démarrer
             </button>
@@ -227,10 +232,11 @@ const MethodManager: FC = () => {
           key={configMethodId}
           methodId={configMethodId}
           onClose={() => setConfigMethodId(null)}
+          onNavigate={setConfigMethodId}
         />
       )}
 
-      <SetupModal />
+      <SetupModal onConfigure={setConfigMethodId} />
 
       <MethodsModal
         isOpen={methodsModalOpen}

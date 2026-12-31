@@ -1,23 +1,26 @@
-import { FC, useState } from "react";
+import { FC, KeyboardEvent, useState } from "react";
 
 interface NumberFieldProps {
   value: number;
   onChange: (value: number) => void;
   decimal?: boolean; // Accepte les centimes, avec une virgule ou un point
-  min?: number;
+  min?: number; // Limite basse des flèches
+  step?: number; // Pas des flèches
   disabled?: boolean;
   className?: string;
 }
 
-// Champ numérique commun : garde le texte tel qu'il est tapé pendant la saisie
+// Champ numérique commun : saisie libre et flèches pour monter ou descendre
 const NumberField: FC<NumberFieldProps> = ({
   value,
   onChange,
   decimal = false,
   min = 1,
+  step = 1,
   disabled,
   className = "bg-roulette-navy border border-roulette-gold/30 p-1 rounded w-full text-white",
 }) => {
+  // Garde le texte tel qu'il est tapé pendant la saisie
   const [draft, setDraft] = useState<string | null>(null);
 
   const handleChange = (text: string) => {
@@ -26,17 +29,48 @@ const NumberField: FC<NumberFieldProps> = ({
     onChange(parseFloat(text.replace(",", ".")) || 0);
   };
 
+  const move = (direction: 1 | -1) => {
+    if (direction === -1 && value <= min) return;
+    const next = Number((value + direction * step).toFixed(2));
+    setDraft(null);
+    onChange(Math.max(min, next));
+  };
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    move(e.key === "ArrowUp" ? 1 : -1);
+  };
+
   return (
-    <input
-      type={decimal ? "text" : "number"}
-      inputMode={decimal ? "decimal" : "numeric"}
-      min={decimal ? undefined : min}
-      disabled={disabled}
-      value={draft ?? String(value).replace(".", decimal ? "," : ".")}
-      onChange={(e) => handleChange(e.target.value)}
-      onBlur={() => setDraft(null)}
-      className={className}
-    />
+    <div className="relative w-full">
+      <input
+        type="text"
+        inputMode={decimal ? "decimal" : "numeric"}
+        disabled={disabled}
+        value={draft ?? String(value).replace(".", ",")}
+        onChange={(e) => handleChange(e.target.value)}
+        onKeyDown={handleKeyDown}
+        onBlur={() => setDraft(null)}
+        className={`${className} !pr-7`}
+      />
+      {!disabled && (
+        <div className="absolute inset-y-px right-px w-6 flex flex-col text-[0.6rem] leading-none text-roulette-gold/80">
+          {([1, -1] as const).map((direction) => (
+            <button
+              key={direction}
+              type="button"
+              tabIndex={-1}
+              onClick={() => move(direction)}
+              aria-label={direction === 1 ? "Augmenter" : "Diminuer"}
+              className="flex-1 flex items-center justify-center rounded hover:bg-roulette-gold/20 hover:text-roulette-gold"
+            >
+              {direction === 1 ? "▲" : "▼"}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 };
 

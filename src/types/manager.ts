@@ -15,11 +15,12 @@ export interface SessionStats {
   methodStats: Record<string, MethodStats>;
 }
 
+// Bilan des parties terminées d'une méthode
 export interface MethodStats {
   wins: number;
   losses: number;
+  draws: number;
   profit: number;
-  spinsCount: number;
 }
 
 export interface MethodCapital {

@@ -1,7 +1,7 @@
 import { FC } from "react";
-import { useCommonMethodsStore } from "../../store/useCommonMethodsStore";
+import { NO_STATS, useCommonMethodsStore } from "../../store/useCommonMethodsStore";
 
-// Bilan de chaque méthode depuis la dernière réinitialisation
+// Parties terminées de chaque méthode depuis la dernière réinitialisation
 const MethodStats: FC = () => {
   const { methods, stats } = useCommonMethodsStore();
 
@@ -11,16 +11,17 @@ const MethodStats: FC = () => {
         <thead className="text-roulette-gold/80">
           <tr>
             <th className="text-left font-normal pb-1">Méthode</th>
-            <th className="font-normal pb-1 pl-2">Tours joués</th>
-            <th className="font-normal pb-1 pl-2">Gagnés</th>
-            <th className="font-normal pb-1 pl-2">Perdus</th>
+            <th className="font-normal pb-1 pl-2">Parties</th>
+            <th className="font-normal pb-1 pl-2">Gagnées</th>
+            <th className="font-normal pb-1 pl-2">Perdues</th>
+            <th className="font-normal pb-1 pl-2">Nulles</th>
             <th className="font-normal pb-1 pl-2">Résultat</th>
           </tr>
         </thead>
         <tbody>
           {methods.map(({ id, name }) => {
-            const { wins = 0, losses = 0, profit = 0 } = stats[id] ?? {};
-            const played = wins + losses;
+            const { wins, losses, draws, profit } = stats[id] ?? NO_STATS;
+            const played = wins + losses + draws;
             const percent = (count: number) =>
               played ? ` (${Math.round((count / played) * 100)}%)` : "";
 
@@ -36,6 +37,7 @@ const MethodStats: FC = () => {
                   {losses}
                   {percent(losses)}
                 </td>
+                <td className="pl-2">{draws}</td>
                 <td
                   className={`pl-2 whitespace-nowrap ${
                     profit > -0.005 ? "text-green-500" : "text-red-500"

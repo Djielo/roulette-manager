@@ -16,3 +16,11 @@ export const useSettingsStore = create<SettingsStore>()(
     { name: "settings" }
   )
 );
+
+// Secondes à attendre avant la prochaine session (0 = possible tout de suite)
+export const getWaitSeconds = (lastSessionEndTime: number | null): number => {
+  if (!lastSessionEndTime) return 0;
+  const end =
+    lastSessionEndTime + useSettingsStore.getState().waitMinutes * 60000;
+  return Math.max(0, Math.ceil((end - Date.now()) / 1000));
+};

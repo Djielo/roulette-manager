@@ -12,3 +12,12 @@ const RED_NUMBERS = [
 ];
 
 export const isRed = (number: number): boolean => RED_NUMBERS.includes(number);
+
+// Durée affichée en min:s, ou h:min:s au-delà d'une heure
+export const formatDuration = (seconds: number): string => {
+  const two = (value: number) => String(value).padStart(2, "0");
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const end = two(seconds % 60);
+  return hours ? `${hours}:${two(minutes)}:${end}` : `${minutes}:${end}`;
+};

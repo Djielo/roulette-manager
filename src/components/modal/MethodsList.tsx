@@ -85,32 +85,24 @@ const MethodsList: FC<MethodsListProps> = ({ onConfigure }) => {
                         )}
                     </label>
 
-                    <div className="flex items-center gap-2">
-                      {onConfigure && !sessionLocked && getMethodConfig(method.id)?.isConfigured && (
-                        <>
-                          <span className="text-green-500 relative group">
-                            ✓
-                            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-roulette-navy border border-roulette-gold/30 rounded p-2 text-white text-sm whitespace-nowrap">
-                              Mise de base: {getMethodConfig(method.id)?.betUnit}€
-                            </div>
+                    {onConfigure && !sessionLocked && (
+                      <div className="flex items-center gap-2">
+                        {getMethodConfig(method.id).isConfigured && (
+                          <span className="text-green-500 text-sm">
+                            {String(getMethodConfig(method.id).betUnit).replace('.', ',')}€ ✓
                           </span>
-                          <button
-                            onClick={() => onConfigure(method.id)}
-                            className="text-roulette-gold hover:text-roulette-gold/80"
-                          >
-                            ✎
-                          </button>
-                        </>
-                      )}
-                      {onConfigure && !sessionLocked && !getMethodConfig(method.id)?.isConfigured && (
+                        )}
                         <button
+                          type="button"
                           onClick={() => onConfigure(method.id)}
+                          title="Configurer"
+                          aria-label={`Configurer ${method.name}`}
                           className="text-roulette-gold hover:text-roulette-gold/80"
                         >
                           ⚙️
                         </button>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </Draggable>

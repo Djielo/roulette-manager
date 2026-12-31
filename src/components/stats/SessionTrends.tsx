@@ -56,7 +56,7 @@ const SessionTrends: FC = () => {
   return (
     <div className="h-full overflow-y-auto text-white text-sm space-y-1">
       <div>
-        <span className="text-roulette-gold/80">Numéros sortis : </span>
+        <span className="text-roulette-gold/80">Nombre de tours : </span>
         {numbers.length}
       </div>
       <div>
