@@ -33,6 +33,7 @@ const MethodManager: FC = () => {
     sessionLocked,
     isPlaying,
     pausedAt,
+    pauseRemaining,
     pause,
     endPause,
     activeMethodId,
@@ -144,13 +145,17 @@ const MethodManager: FC = () => {
                 </span>
                 <button
                   onClick={pausedAt ? endPause : pause}
-                  className={`text-sm px-2 rounded border border-roulette-gold/50 hover:border-roulette-gold ${
+                  disabled={pauseRemaining === 0}
+                  title={`Pause disponible : ${formatDuration(pauseRemaining)}`}
+                  className={`text-sm px-2 rounded border border-roulette-gold/50 hover:border-roulette-gold disabled:opacity-40 disabled:cursor-not-allowed ${
                     pausedAt
                       ? "bg-roulette-gold text-black font-bold"
                       : "text-white"
                   }`}
                 >
-                  {pausedAt ? "Fin de la pause" : "Pause"}
+                  {pausedAt
+                    ? `Fin de la pause (${formatDuration(pauseRemaining)})`
+                    : "Pause"}
                 </button>
               </div>
             )}

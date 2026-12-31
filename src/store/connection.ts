@@ -5,6 +5,7 @@ window.addEventListener("offline", () => {
   const { isPlaying, pausedAt, pause } = useAppManagerStore.getState();
   if (!isPlaying || pausedAt) return;
   pause();
+  if (!useAppManagerStore.getState().pausedAt) return; // Plus de pause disponible
   useAppManagerStore.setState({
     notice: "Internet est coupé : la session est en pause.",
   });

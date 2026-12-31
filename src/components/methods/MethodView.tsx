@@ -78,7 +78,7 @@ const MethodView: FC = () => {
         </div>
         {store.pausedAt && !store.isCatchingUp && (
           <div className="text-white text-sm mt-1">
-            Session en pause : le temps est arrêté.
+            Session en pause : le temps est arrêté, 10 minutes maximum par session.
           </div>
         )}
         {store.isCatchingUp && (

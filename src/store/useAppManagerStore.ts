@@ -61,6 +61,8 @@ export interface StoreState {
   sessionLocked: boolean;
   isPlaying: boolean;
   pausedAt: number | null; // Heure du début de la pause en cours
+  pauseLeft: number; // Pause encore disponible, hors pause en cours (ms)
+  pauseRemaining: number; // Affichage du décompte de la pause (secondes)
   validationErrors: string[];
   notice: string | null; // Message d'information (fin de session, etc.)
   setupStep: number | null; // Étape affichée, null = fenêtre fermée
@@ -111,6 +113,9 @@ const STOP_MESSAGES: Record<StopReason, string> = {
   reset: "Session arrêtée.",
 };
 
+// Temps de pause autorisé au total dans une session
+const MAX_PAUSE = 10 * 60000;
+
 // Un seul chronomètre à la fois pour toute l'application
 let timerId: ReturnType<typeof setInterval> | undefined;
 
@@ -124,6 +129,8 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     sessionLocked: false,
     isPlaying: false,
     pausedAt: null,
+    pauseLeft: MAX_PAUSE,
+    pauseRemaining: MAX_PAUSE / 1000,
     validationErrors: [],
     notice: null,
     setupStep: SETUP_STEPS.capital, // La préparation s'ouvre à chaque arrivée
@@ -182,6 +189,8 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         setupStep: null,
         validationErrors: [],
         hasStarted: true,
+        pauseLeft: MAX_PAUSE,
+        pauseRemaining: MAX_PAUSE / 1000,
         timer: {
           ...timer,
           remaining: timer.duration * 60,
@@ -198,6 +207,13 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     runTimer: () => {
       clearInterval(timerId);
       timerId = setInterval(() => {
+        const { pausedAt, pauseLeft } = get();
+        if (pausedAt) {
+          const left = pauseLeft - (Date.now() - pausedAt);
+          if (left <= 0) get().endPause();
+          else set({ pauseRemaining: Math.ceil(left / 1000) });
+          return;
+        }
         const { endsAt } = get().timer;
         const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
         set((state) => ({ timer: { ...state.timer, remaining } }));
@@ -207,20 +223,26 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
 
     // Pause : le temps s'arrête, et l'heure de fin est repoussée d'autant
     pause: () => {
-      if (!get().isPlaying || get().pausedAt) return;
-      clearInterval(timerId);
+      const { isPlaying, pausedAt, pauseLeft } = get();
+      if (!isPlaying || pausedAt || pauseLeft <= 0) return;
       set({ pausedAt: Date.now() });
     },
 
     endPause: () => {
-      const { pausedAt, timer } = get();
+      const { pausedAt, pauseLeft, timer } = get();
       if (!pausedAt) return;
+      const used = Math.min(Date.now() - pausedAt, pauseLeft);
+      const left = pauseLeft - used;
       set({
         pausedAt: null,
-        notice: null,
-        timer: { ...timer, endsAt: timer.endsAt + Date.now() - pausedAt },
+        pauseLeft: left,
+        pauseRemaining: Math.ceil(left / 1000),
+        notice:
+          left > 0
+            ? null
+            : "Les 10 minutes de pause sont écoulées : le temps de la session repart.",
+        timer: { ...timer, endsAt: timer.endsAt + used },
       });
-      get().runTimer();
     },
 
     // À l'ouverture de la page : reprend la session si elle n'est pas finie
@@ -232,7 +254,10 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         setupStep: isPlaying ? null : SETUP_STEPS.capital,
       });
       if (!isPlaying) return;
-      if (pausedAt) return; // Toujours en pause, le temps reste arrêté
+      if (pausedAt) {
+        get().runTimer(); // Toujours en pause, dans la limite autorisée
+        return;
+      }
       if (Date.now() >= timer.endsAt) {
         get().stopSession("timer");
         return;
