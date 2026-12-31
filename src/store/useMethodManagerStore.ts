@@ -10,11 +10,14 @@ import { useMethodCapitalStore } from "./useMethodCapitalStore";
 export interface StoreState {
   bets: Bet[]; // Mises posées pour le prochain numéro
   playedTours: number; // Tours misés dans la partie en cours
+  isCatchingUp: boolean; // On note des numéros sortis sans avoir misé
 }
 
 export interface StoreActions {
   startFirstMethod: () => void;
   finishGame: () => void;
+  toggleCatchUp: () => void;
+  reset: () => void;
   switchToNextMethod: (currentMethodId: string) => void;
   playNumber: (methodId: string, number: number) => void;
 }
@@ -24,6 +27,12 @@ const getResult = (methodId: string): number => {
   const { initial, current } =
     useMethodCapitalStore.getState().methodCapital[methodId];
   return Number((current - initial).toFixed(2));
+};
+
+const DEFAULT_STATE: StoreState = {
+  bets: [],
+  playedTours: 0,
+  isCatchingUp: false,
 };
 
 export const useMethodManagerStore = create<StoreState & StoreActions>(
@@ -45,8 +54,7 @@ export const useMethodManagerStore = create<StoreState & StoreActions>(
     };
 
     return {
-      bets: [],
-      playedTours: 0,
+      ...DEFAULT_STATE,
 
       startFirstMethod: () => {
         startMethod(useCommonMethodsStore.getState().pendingMethods[0]);
@@ -63,9 +71,25 @@ export const useMethodManagerStore = create<StoreState & StoreActions>(
         if (get().playedTours > 0) {
           recordGame(activeMethodId, getResult(activeMethodId));
         }
-        set({ bets: [] });
+        set({ bets: [], isCatchingUp: false });
         setActiveMethod(null);
       },
+
+      // Numéros manqués : mises reprises le temps de les noter, puis reposées
+      toggleCatchUp: () => {
+        const { activeMethodId } = useCommonMethodsStore.getState();
+        if (!activeMethodId) return;
+        const isCatchingUp = !get().isCatchingUp;
+        set({ isCatchingUp });
+        if (isCatchingUp) {
+          useMethodCapitalStore.getState().refundBets(activeMethodId);
+          set({ bets: [] });
+        } else {
+          placeBets(activeMethodId);
+        }
+      },
+
+      reset: () => set(DEFAULT_STATE),
 
       // Méthode suivante dans l'ordre choisi ; en mode cyclique, on repart du début
       switchToNextMethod: (currentMethodId) => {
@@ -81,8 +105,12 @@ export const useMethodManagerStore = create<StoreState & StoreActions>(
 
       // Un numéro est sorti : on règle les mises, puis la méthode avance
       playNumber: (methodId, number) => {
-        const { bets, playedTours } = get();
+        const { bets, playedTours, isCatchingUp } = get();
         const engine = getEngine(methodId);
+        if (isCatchingUp) {
+          engine.observe();
+          return;
+        }
 
         if (bets.length > 0) {
           useMethodCapitalStore

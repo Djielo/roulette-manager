@@ -3,7 +3,6 @@ import { useWaitSeconds } from "../../hooks/useWaitSeconds";
 import { SETUP_STEPS } from "../../store/useAppManagerStore";
 import { useRouletteStore } from "../../store/useRouletteStore";
 import { useSettingsStore } from "../../store/useSettingsStore";
-import { loadSetup } from "../../utils/savedSetup";
 import CyclicMode from "../modal/CyclicMode";
 import MethodsList from "../modal/MethodsList";
 import Field from "../shared/Field";
@@ -43,7 +42,7 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
 
   const isReady = step === SETUP_STEPS.ready;
   const canStart = isReady && waitSeconds === 0;
-  const canSkip = loadSetup()?.started && !edited && errors.length === 0;
+  const canSkip = store.hasStarted && !edited && errors.length === 0;
 
   const goTo = (nextStep: number | null) => {
     setEdited(false);

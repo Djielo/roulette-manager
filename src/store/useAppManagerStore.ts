@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { clearSetup, loadSetup, saveSetup } from "../utils/savedSetup";
 import { useChasseStore } from "./useChasseStore";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodCapitalStore } from "./useMethodCapitalStore";
@@ -19,6 +18,7 @@ export interface Capital {
 export interface TimerState {
   duration: number; // en minutes
   remaining: number; // en secondes
+  endsAt: number; // Heure de fin de la session en cours
 }
 
 export interface GameLimits {
@@ -58,6 +58,7 @@ export interface StoreState {
   timer: TimerState;
   limits: GameLimits;
   session: SessionState;
+  hasStarted: boolean; // Une session a déjà été lancée avec ces réglages
   sessionLocked: boolean;
   isPlaying: boolean;
   validationErrors: string[];
@@ -71,6 +72,8 @@ export interface StoreActions {
   setMaxLoss: (value: number) => void;
   setTargetProfit: (value: number) => void;
   togglePlay: () => void;
+  runTimer: () => void;
+  resumeSession: () => void;
   stopSession: (reason: StopReason) => void;
   checkLimits: () => boolean;
   reset: () => void;
@@ -87,7 +90,7 @@ const DEFAULT_CAPITAL: Capital = {
   evolution: { amount: 0, percentage: 0 },
 };
 
-const DEFAULT_TIMER: TimerState = { duration: 20, remaining: 20 * 60 };
+const DEFAULT_TIMER: TimerState = { duration: 20, remaining: 20 * 60, endsAt: 0 };
 
 const DEFAULT_LIMITS: GameLimits = { maxLoss: 10, targetProfit: 5 };
 
@@ -98,14 +101,6 @@ const DEFAULT_SESSION: SessionState = {
   startIndex: 0,
 };
 
-// Heure de fin gardée dans le navigateur : recharger la page n'annule pas l'attente
-const END_TIME_KEY = "lastSessionEndTime";
-const saveEndTime = () => {
-  const now = Date.now();
-  localStorage.setItem(END_TIME_KEY, String(now));
-  return now;
-};
-
 const STOP_MESSAGES: Record<StopReason, string> = {
   timer: "Session terminée : le temps est écoulé.",
   maxLoss: "Session terminée : la perte maximale est atteinte.",
@@ -114,27 +109,16 @@ const STOP_MESSAGES: Record<StopReason, string> = {
   methodsDone: "Session terminée : toutes les méthodes ont été jouées.",
 };
 
-// Dernière préparation, reprise à l'ouverture de la page
-const saved = loadSetup();
-
 // Un seul chronomètre à la fois pour toute l'application
 let timerId: ReturnType<typeof setInterval> | undefined;
 
 export const useAppManagerStore = create<StoreState & StoreActions>(
   (set, get) => ({
-    capital: saved
-      ? { ...DEFAULT_CAPITAL, initial: saved.capital, current: saved.capital }
-      : DEFAULT_CAPITAL,
-    timer: saved
-      ? { duration: saved.duration, remaining: saved.duration * 60 }
-      : DEFAULT_TIMER,
-    limits: saved
-      ? { maxLoss: saved.maxLoss, targetProfit: saved.targetProfit }
-      : DEFAULT_LIMITS,
-    session: {
-      ...DEFAULT_SESSION,
-      lastSessionEndTime: Number(localStorage.getItem(END_TIME_KEY)) || null,
-    },
+    capital: DEFAULT_CAPITAL,
+    timer: DEFAULT_TIMER,
+    limits: DEFAULT_LIMITS,
+    session: DEFAULT_SESSION,
+    hasStarted: false,
     sessionLocked: false,
     isPlaying: false,
     validationErrors: [],
@@ -160,7 +144,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     },
 
     setTimer: (value) => {
-      set({ timer: { duration: value, remaining: value * 60 } });
+      set({ timer: { duration: value, remaining: value * 60, endsAt: 0 } });
     },
 
     setMaxLoss: (value) => {
@@ -193,7 +177,12 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         notice: null,
         setupStep: null,
         validationErrors: [],
-        timer: { ...timer, remaining: timer.duration * 60 },
+        hasStarted: true,
+        timer: {
+          ...timer,
+          remaining: timer.duration * 60,
+          endsAt: Date.now() + timer.duration * 60000,
+        },
         session: {
           ...DEFAULT_SESSION,
           isActive: true,
@@ -201,20 +190,39 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         },
       });
 
-      // Chronomètre calé sur l'heure de fin
-      const endsAt = Date.now() + timer.duration * 60000;
+      get().runTimer();
+      useMethodManagerStore.getState().startFirstMethod();
+    },
+
+    // Chronomètre calé sur l'heure de fin, même après une coupure
+    runTimer: () => {
       clearInterval(timerId);
       timerId = setInterval(() => {
+        const { endsAt } = get().timer;
         const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
         set((state) => ({ timer: { ...state.timer, remaining } }));
-        saveEndTime();
         if (remaining === 0) get().stopSession("timer");
       }, 1000);
+    },
 
-      const setup = loadSetup();
-      if (setup) saveSetup({ ...setup, started: true });
-
-      useMethodManagerStore.getState().startFirstMethod();
+    // À l'ouverture de la page : reprend la session si elle n'est pas finie
+    resumeSession: () => {
+      const { isPlaying, timer } = get();
+      set({
+        validationErrors: [],
+        notice: null,
+        setupStep: isPlaying ? null : SETUP_STEPS.capital,
+      });
+      if (!isPlaying) return;
+      if (Date.now() >= timer.endsAt) {
+        get().stopSession("timer");
+        return;
+      }
+      set({
+        notice:
+          "Session reprise. Des numéros sont sortis entre-temps ? Cliquez sur « Numéros manqués ».",
+      });
+      get().runTimer();
     },
 
     stopSession: (reason) => {
@@ -232,7 +240,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
           ...get().session,
           isActive: false,
           stoppedBy: reason,
-          lastSessionEndTime: saveEndTime(),
+          lastSessionEndTime: Math.min(Date.now(), get().timer.endsAt),
         },
       });
     },
@@ -254,7 +262,6 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
 
     reset: () => {
       clearInterval(timerId);
-      clearSetup();
       const { session } = get();
 
       set({
@@ -264,9 +271,10 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         session: {
           ...DEFAULT_SESSION,
           lastSessionEndTime: session.isActive
-            ? saveEndTime()
+            ? Date.now()
             : session.lastSessionEndTime,
         },
+        hasStarted: false,
         sessionLocked: false,
         isPlaying: false,
         validationErrors: [],
@@ -276,6 +284,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       // L'historique est vidé avant la Chasse, qui s'appuie dessus
       useCommonMethodsStore.getState().reset();
       useMethodCapitalStore.getState().reset();
+      useMethodManagerStore.getState().reset();
       useChasseStore.getState().initializeChasse();
     },
 

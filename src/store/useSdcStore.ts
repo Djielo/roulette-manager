@@ -77,6 +77,7 @@ const fill = (games: SdcGame[]): SdcStore => {
 
 export const sdcEngine: MethodEngine = {
   start: () => useSdcStore.setState(fill([])),
+  observe: () => useSdcStore.setState(fill(useSdcStore.getState().games)),
   getBets: () => useSdcStore.getState().games.flatMap(getSdcBets),
   next: (number) =>
     useSdcStore.setState(

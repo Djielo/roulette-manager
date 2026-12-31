@@ -79,6 +79,8 @@ export const sixainsEngine: MethodEngine = {
         refresh({ sixain, absence: 0, coup: 0, balance: 0 })
       ),
     }),
+  observe: () =>
+    useSixainsStore.setState(({ games }) => ({ games: games.map(refresh) })),
   getBets: () =>
     useSixainsStore
       .getState()

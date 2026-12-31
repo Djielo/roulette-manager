@@ -1,0 +1,56 @@
+import { StoreApi } from "zustand";
+import { useAppManagerStore } from "./useAppManagerStore";
+import { useChasseStore } from "./useChasseStore";
+import { useCommonMethodsStore } from "./useCommonMethodsStore";
+import { useMethodCapitalStore } from "./useMethodCapitalStore";
+import { useMethodManagerStore } from "./useMethodManagerStore";
+import { useSdcStore } from "./useSdcStore";
+import { useSixainsStore } from "./useSixainsStore";
+
+// Tout l'état du jeu est gardé dans le navigateur à chaque changement, puis
+// remis en place à l'ouverture : une coupure ne fait rien perdre.
+// (Les mises de base et les paramètres ont leur propre sauvegarde.)
+const KEY = "game";
+const STORES: Record<string, StoreApi<object>> = {
+  app: useAppManagerStore,
+  methods: useCommonMethodsStore,
+  capital: useMethodCapitalStore,
+  manager: useMethodManagerStore,
+  chasse: useChasseStore,
+  sdc: useSdcStore,
+  sixains: useSixainsStore,
+};
+
+const restore = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (!saved) return;
+    Object.entries(STORES).forEach(([name, store]) =>
+      store.setState(saved[name])
+    );
+  } catch {
+    localStorage.removeItem(KEY); // Sauvegarde illisible : on repart à neuf
+  }
+};
+
+// Une seule écriture, une fois que tous les stores sont à jour
+let isPending = false;
+const save = () => {
+  if (isPending) return;
+  isPending = true;
+  queueMicrotask(() => {
+    isPending = false;
+    const states = Object.fromEntries(
+      Object.entries(STORES).map(([name, store]) => [name, store.getState()])
+    );
+    // La liste des méthodes vient toujours du code, pas de la sauvegarde
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ ...states, methods: { ...states.methods, methods: undefined } })
+    );
+  });
+};
+
+restore();
+Object.values(STORES).forEach((store) => store.subscribe(save));
+useAppManagerStore.getState().resumeSession();

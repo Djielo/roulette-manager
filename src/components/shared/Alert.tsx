@@ -18,7 +18,7 @@ const Alert: FC = () => {
   const renderMessage = (text: string, color: string, onClose: () => void) => (
     <div
       key={text}
-      className={`${color} border-2 text-white p-4 rounded-lg mb-2 shadow-xl font-bold flex justify-between gap-4`}
+      className={`${color} border-2 text-white p-4 large:px-3 large:py-1.5 large:text-sm rounded-lg mb-2 shadow-xl font-bold flex justify-between gap-4`}
     >
       <span>{text}</span>
       <button onClick={onClose} aria-label="Fermer le message">
@@ -28,7 +28,7 @@ const Alert: FC = () => {
   );
 
   return (
-    <div className="fixed top-14 right-4 large:top-2 large:right-16 z-[9999] w-96 max-w-[calc(100vw-2rem)]">
+    <div className="fixed top-14 right-4 large:top-2 large:right-16 z-[9999] w-96 large:w-auto max-w-[calc(100vw-2rem)] large:max-w-[calc(100vw-32rem)]">
       {validationErrors.map((error) =>
         renderMessage(error, "bg-red-900 border-red-500", clearValidationErrors)
       )}

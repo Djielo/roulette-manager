@@ -86,6 +86,10 @@ export const chasseEngine: MethodEngine = {
     if (chasseState.phase === "play") decrementPlayTours();
     else updateChasseState();
   },
+  observe: () => {
+    const { chasseState, updateChasseState } = useChasseStore.getState();
+    if (chasseState.phase === "observation") updateChasseState();
+  },
   isFinished: () =>
     useChasseStore.getState().chasseState.phase === "finished",
 };

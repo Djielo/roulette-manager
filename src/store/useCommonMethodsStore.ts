@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { MethodStats } from "../types/manager";
 import { Method } from "../types/methodsTypes";
 import { RouletteNumber } from "../types/roulette";
-import { loadSetup } from "../utils/savedSetup";
 import { useAppManagerStore } from "./useAppManagerStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
 
@@ -49,27 +48,9 @@ const DEFAULT_STATE: StoreState = {
 
 export const NO_STATS: MethodStats = { wins: 0, losses: 0, draws: 0, profit: 0 };
 
-// Statistiques gardées dans le navigateur jusqu'à la réinitialisation
-const STATS_KEY = "methodStats";
-const loadStats = (): Record<string, MethodStats> => {
-  try {
-    return JSON.parse(localStorage.getItem(STATS_KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-};
-
-// Dernière sélection, reprise à l'ouverture de la page
-const saved = loadSetup();
-
 export const useCommonMethodsStore = create<StoreState & StoreActions>(
   (set, get) => ({
     ...DEFAULT_STATE,
-    stats: loadStats(),
-    cyclicMode: saved?.cyclicMode ?? DEFAULT_STATE.cyclicMode,
-    pendingMethods: (saved?.pendingMethods ?? []).filter((id) =>
-      DEFAULT_METHODS.some((m) => m.id === id)
-    ),
 
     addSpin: (number) => {
       const app = useAppManagerStore.getState();
@@ -101,7 +82,6 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
           profit: Number((stats.profit + result).toFixed(2)),
         },
       };
-      localStorage.setItem(STATS_KEY, JSON.stringify(updated));
       set({ stats: updated });
     },
 
@@ -131,9 +111,6 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
       ];
     },
 
-    reset: () => {
-      localStorage.removeItem(STATS_KEY);
-      set(DEFAULT_STATE);
-    },
+    reset: () => set(DEFAULT_STATE),
   })
 );

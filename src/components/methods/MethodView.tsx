@@ -59,9 +59,29 @@ const MethodView: FC = () => {
     <div className="h-full p-4 court:p-3 flex flex-col">
       {/* En-tête méthode */}
       <div className="mb-4 court:mb-2 border-b border-roulette-gold/30 pb-4 court:pb-2">
-        <div className="text-roulette-gold text-xl">
-          {activeMethod?.name || "Sélectionnez une méthode"}
+        <div className="flex justify-between items-center gap-4">
+          <div className="text-roulette-gold text-xl">
+            {activeMethod?.name || "Sélectionnez une méthode"}
+          </div>
+          {activeMethod && (
+            <button
+              onClick={store.toggleCatchUp}
+              className={`text-sm px-3 py-1 rounded border border-roulette-gold/50 hover:border-roulette-gold ${
+                store.isCatchingUp
+                  ? "bg-roulette-gold text-black font-bold"
+                  : "text-white"
+              }`}
+            >
+              {store.isCatchingUp ? "Reprendre le jeu" : "Numéros manqués"}
+            </button>
+          )}
         </div>
+        {store.isCatchingUp && (
+          <div className="text-white text-sm mt-1">
+            Cliquez dans l'ordre les numéros sortis sans que vous ayez misé, puis
+            reprenez le jeu.
+          </div>
+        )}
       </div>
 
       {/* Section principale */}

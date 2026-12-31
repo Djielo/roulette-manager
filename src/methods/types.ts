@@ -10,5 +10,6 @@ export interface MethodEngine {
   start: () => void; // S'appuie sur l'historique déjà sorti
   getBets: () => Bet[]; // Mises du prochain tour, vide en observation
   next: (number: number) => void; // Un numéro vient de sortir
+  observe: () => void; // Un numéro est sorti sans être joué
   isFinished?: () => boolean; // Fin propre à la méthode, même sans bénéfice
 }
