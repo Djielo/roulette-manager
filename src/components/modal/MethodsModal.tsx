@@ -7,7 +7,6 @@ import { useRouletteStore } from '../../store/useRouletteStore'
 interface MethodsModalProps {
   isOpen: boolean
   onClose: () => void
-  configMethodId: string | null
   setConfigMethodId: (id: string | null) => void
 }
 
@@ -39,22 +38,11 @@ const MethodsModal: FC<MethodsModalProps> = ({ isOpen, onClose, setConfigMethodI
   
     const sourceIndex = result.source.index;
     const destinationIndex = result.destination.index;
-    const sourceMethod = sortedMethods[sourceIndex];
-    const destinationMethod = sortedMethods[destinationIndex];
-  
+
     // Ne permettre que le déplacement entre méthodes sélectionnées
-    if (!pendingMethods.includes(sourceMethod.id) || !pendingMethods.includes(destinationMethod.id)) return;
-  
-    // Réorganise les méthodes sélectionnées dans pendingMethods
-    const updatedPendingMethods = [...pendingMethods];
-    const [removed] = updatedPendingMethods.splice(sourceIndex, 1);
-    updatedPendingMethods.splice(destinationIndex, 0, removed);
-  
-    // Met à jour l'ordre des méthodes dans le store
+    if (sourceIndex >= pendingMethods.length || destinationIndex >= pendingMethods.length) return;
+
     reorderMethods(sourceIndex, destinationIndex);
-  
-    // Met à jour pendingMethods
-    setPendingMethods(updatedPendingMethods);
   };
 
   if (!isOpen) return null;

@@ -3,10 +3,8 @@ import { create } from "zustand";
 import { MethodCapital } from "../types/manager";
 import { useAppManagerStore } from "./useAppManagerStore";
 
-// Fonction utilitaire pour formater les nombres avec 2 décimales
-const formatNumber = (num: number): number => {
-  return Number(num.toFixed(2));
-};
+// Arrondi au centime
+const round = (num: number): number => Number(num.toFixed(2));
 
 export interface StoreState {
   methodCapital: Record<string, MethodCapital>;
@@ -14,140 +12,63 @@ export interface StoreState {
 
 export interface StoreActions {
   initializeMethodCapital: (methodId: string) => void;
-  updateMethodCapital: (methodId: string, current: number) => void;
-  deductBets: (methodId: string, bets: { amount: number }[]) => void;
-  creditWin: (methodId: string, betAmount: number) => void;
-  finalizeMethodCapital: (methodId: string) => void;
+  deductBets: (methodId: string, bets: { amount: number }[]) => boolean;
+  settleBets: (methodId: string, winningBet: number) => void;
+  refundBets: (methodId: string) => void;
   reset: () => void;
 }
 
 export const useMethodCapitalStore = create<StoreState & StoreActions>(
-  (set) => ({
-    methodCapital: {},
-
-    initializeMethodCapital: (methodId) => {
-      const managerCapital = formatNumber(
-        useAppManagerStore.getState().capital.initial
-      );
-      console.log(
-        `Initialisation du capital pour ${methodId}: ${managerCapital}€`
-      );
-
+  (set, get) => {
+    // Seul endroit où l'argent bouge : la méthode et le gestionnaire restent d'accord
+    const update = (methodId: string, current: number, stake: number) => {
+      const capital = get().methodCapital[methodId];
       set((state) => ({
         methodCapital: {
           ...state.methodCapital,
-          [methodId]: {
-            initial: managerCapital,
-            current: managerCapital,
-          },
+          [methodId]: { ...capital, current: round(current), stake },
         },
       }));
-    },
+      useAppManagerStore.getState().setCapital("current", round(current));
+    };
 
-    updateMethodCapital: (methodId, current) => {
-      const formattedCurrent = formatNumber(current);
-      console.log(
-        `Mise à jour du capital pour ${methodId}: ${formattedCurrent}€`
-      );
+    return {
+      methodCapital: {},
 
-      set((state) => {
-        const methodCapital = state.methodCapital[methodId];
-        if (!methodCapital) return state;
-
-        useAppManagerStore.getState().setCapital("current", formattedCurrent);
-
-        return {
+      // La méthode démarre avec ce qu'il reste dans le gestionnaire
+      initializeMethodCapital: (methodId) => {
+        const current = round(useAppManagerStore.getState().capital.current);
+        set((state) => ({
           methodCapital: {
             ...state.methodCapital,
-            [methodId]: {
-              ...methodCapital,
-              current: formattedCurrent,
-            },
+            [methodId]: { initial: current, current, stake: 0 },
           },
-        };
-      });
-    },
+        }));
+      },
 
-    deductBets: (methodId, bets) => {
-      const totalBetAmount = formatNumber(
-        bets.reduce((sum, bet) => sum + bet.amount, 0)
-      );
-      console.log(`Déduction des mises pour ${methodId}: ${totalBetAmount}€`);
+      // Pose les mises ; renvoie false si le capital ne suffit pas
+      deductBets: (methodId, bets) => {
+        const capital = get().methodCapital[methodId];
+        const total = round(bets.reduce((sum, bet) => sum + bet.amount, 0));
+        if (!capital || total > capital.current) return false;
+        update(methodId, capital.current - total, total);
+        return true;
+      },
 
-      set((state) => {
-        const methodCapital = state.methodCapital[methodId];
-        if (!methodCapital) return state;
+      // Un numéro plein gagnant rapporte 35 fois la mise, plus la mise rendue
+      settleBets: (methodId, winningBet) => {
+        const capital = get().methodCapital[methodId];
+        if (capital) update(methodId, capital.current + winningBet * 36, 0);
+      },
 
-        const newCurrent = formatNumber(methodCapital.current - totalBetAmount);
-        useAppManagerStore.getState().setCapital("current", newCurrent);
+      refundBets: (methodId) => {
+        const capital = get().methodCapital[methodId];
+        if (capital?.stake) {
+          update(methodId, capital.current + capital.stake, 0);
+        }
+      },
 
-        return {
-          methodCapital: {
-            ...state.methodCapital,
-            [methodId]: {
-              ...methodCapital,
-              current: newCurrent,
-            },
-          },
-        };
-      });
-    },
-
-    creditWin: (methodId, betAmount) => {
-      const winAmount = formatNumber(betAmount * 36);
-      console.log(`Crédit du gain pour ${methodId}: ${winAmount}€`);
-
-      set((state) => {
-        const methodCapital = state.methodCapital[methodId];
-        if (!methodCapital) return state;
-
-        const newCurrent = formatNumber(
-          methodCapital.current + winAmount - betAmount
-        );
-        useAppManagerStore.getState().setCapital("current", newCurrent);
-
-        return {
-          methodCapital: {
-            ...state.methodCapital,
-            [methodId]: {
-              ...methodCapital,
-              current: newCurrent,
-            },
-          },
-        };
-      });
-    },
-
-    finalizeMethodCapital: (methodId) => {
-      set((state) => {
-        const methodCapital = state.methodCapital[methodId];
-        if (!methodCapital) return state;
-
-        const finalCapital = formatNumber(methodCapital.current);
-        console.log(
-          `Finalisation du capital pour ${methodId}: ${finalCapital}€`
-        );
-
-        // Mettre à jour les capitaux du manager
-        useAppManagerStore.getState().setCapital("initial", finalCapital);
-        useAppManagerStore.getState().setCapital("current", finalCapital);
-
-        return {
-          methodCapital: {
-            ...state.methodCapital,
-            [methodId]: {
-              ...methodCapital,
-              current: finalCapital,
-              validated: finalCapital,
-            },
-          },
-        };
-      });
-    },
-
-    reset: () => {
-      console.log("Réinitialisation complète du capital des méthodes");
-      set({ methodCapital: {} });
-    },
-  })
+      reset: () => set({ methodCapital: {} }),
+    };
+  }
 );

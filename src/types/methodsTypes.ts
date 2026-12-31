@@ -3,8 +3,7 @@ export type MethodType = 'ChasseNumbers' | 'SDC' | 'SixainThirds';
 export interface Method {
   id: string;
   name: string;
-  selected: boolean;
-  order: number;
+  ready: boolean; // false tant que la méthode n'est pas programmée
 }
 
 export interface MethodConfig {

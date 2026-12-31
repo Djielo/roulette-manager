@@ -12,7 +12,7 @@ export interface StoreState {
 
 export interface StoreActions {
   updateMethodConfig: (methodId: string, config: Partial<MethodConfig>) => void;
-  getMethodConfig: (methodId: string) => MethodConfig | undefined;
+  getMethodConfig: (methodId: string) => MethodConfig;
 }
 
 const DEFAULT_METHOD_CONFIG: MethodConfig = {

@@ -10,7 +10,7 @@ import type { StoreState as CommonMethodsState, StoreActions as CommonMethodsAct
 import type { StoreState as ChasseState, StoreActions as ChasseActions } from './useChasseStore';
 import type { StoreState as MethodConfigState, StoreActions as MethodConfigActions } from './useMethodConfigStore';
 import type { StoreState as MethodCapitalState, StoreActions as MethodCapitalActions } from './useMethodCapitalStore';
-import type { StoreState as MethodManagerState, StoreActions as MethodManagerActions } from './useMethodManagerStore';
+import type { StoreActions as MethodManagerActions } from './useMethodManagerStore';
 
 type CombinedStore = 
   AppManagerState & AppManagerActions &
@@ -18,7 +18,7 @@ type CombinedStore =
   ChasseState & ChasseActions &
   MethodConfigState & MethodConfigActions &
   MethodCapitalState & MethodCapitalActions &
-  MethodManagerState & MethodManagerActions;
+  MethodManagerActions;
 
 export const useRouletteStore = (): CombinedStore => {
   const appManager = useAppManagerStore();
@@ -28,12 +28,6 @@ export const useRouletteStore = (): CombinedStore => {
   const methodCapital = useMethodCapitalStore();
   const methodManager = useMethodManagerStore();
 
-  // Créer une fonction reset qui coordonne tous les stores
-  const reset = () => {
-    appManager.reset();
-    // Les autres réinitialisations sont gérées dans appManager.reset()
-  };
-
   return {
     ...appManager,
     ...commonMethods,
@@ -41,7 +35,7 @@ export const useRouletteStore = (): CombinedStore => {
     ...methodConfigs,
     ...methodCapital,
     ...methodManager,
-    // Surcharger la fonction reset
-    reset,
+    // Réinitialiser = tout remettre à zéro, via le gestionnaire
+    reset: appManager.reset,
   };
 };

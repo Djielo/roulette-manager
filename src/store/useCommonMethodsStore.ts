@@ -3,12 +3,11 @@ import { MethodStats } from "../types/manager";
 import { Method } from "../types/methodsTypes";
 import { RouletteNumber } from "../types/roulette";
 import { useAppManagerStore } from "./useAppManagerStore";
-import { useChasseStore } from "./useChasseStore";
+import { useMethodManagerStore } from "./useMethodManagerStore";
 
 interface SpinHistory {
   number: RouletteNumber;
   timestamp: number;
-  capital: number;
   methodId: string | null;
 }
 
@@ -18,135 +17,95 @@ export interface StoreState {
   methods: Method[];
   activeMethodId: string | null;
   cyclicMode: boolean;
-  pendingMethods: string[];
+  pendingMethods: string[]; // Méthodes choisies, dans leur ordre de passage
 }
 
 export interface StoreActions {
   addSpin: (number: RouletteNumber) => void;
   setActiveMethod: (id: string | null) => void;
   toggleCyclicMode: () => void;
-  toggleMethod: (id: string) => void;
   reorderMethods: (startIndex: number, endIndex: number) => void;
   setPendingMethods: (methods: string[]) => void;
   getSortedMethods: () => Method[];
+  reset: () => void;
 }
 
+// Passer "ready" à true quand la méthode est programmée
 const DEFAULT_METHODS: Method[] = [
-  { id: "chasse", name: "Chasse aux Numéros", selected: false, order: 0 },
-  { id: "sdc", name: "SDC", selected: false, order: 1 },
-  { id: "sixains", name: "Tiers sur Sixains", selected: false, order: 2 },
+  { id: "chasse", name: "Chasse aux Numéros", ready: true },
+  { id: "sdc", name: "SDC", ready: false },
+  { id: "sixains", name: "Tiers sur Sixains", ready: false },
 ];
+
+const DEFAULT_STATE: StoreState = {
+  history: [],
+  stats: {},
+  methods: DEFAULT_METHODS,
+  activeMethodId: null,
+  cyclicMode: true,
+  pendingMethods: [],
+};
 
 export const useCommonMethodsStore = create<StoreState & StoreActions>(
   (set, get) => ({
-    history: [],
-    stats: {},
-    methods: DEFAULT_METHODS,
-    activeMethodId: null,
-    cyclicMode: true,
-    pendingMethods: [],
+    ...DEFAULT_STATE,
 
     addSpin: (number) => {
+      const app = useAppManagerStore.getState();
       const { activeMethodId } = get();
-      set((state) => ({
-        history: [
-          ...state.history,
-          {
-            number,
-            timestamp: Date.now(),
-            capital: useAppManagerStore.getState().capital.current,
-            methodId: activeMethodId,
+      if (!app.isPlaying || !activeMethodId) {
+        app.showError("Vous devez démarrer le jeu avant de pouvoir jouer");
+        return;
+      }
+
+      set((state) => {
+        const stats = state.stats[activeMethodId] || {
+          wins: 0,
+          losses: 0,
+          profit: 0,
+          spinsCount: 0,
+        };
+        return {
+          history: [
+            ...state.history,
+            { number, timestamp: Date.now(), methodId: activeMethodId },
+          ],
+          stats: {
+            ...state.stats,
+            [activeMethodId]: { ...stats, spinsCount: stats.spinsCount + 1 },
           },
-        ],
-      }));
+        };
+      });
 
-      if (activeMethodId) {
-        set((state) => {
-          const currentStats = state.stats[activeMethodId] || {
-            wins: 0,
-            losses: 0,
-            profit: 0,
-            spinsCount: 0,
-          };
-
-          return {
-            stats: {
-              ...state.stats,
-              [activeMethodId]: {
-                ...currentStats,
-                spinsCount: currentStats.spinsCount + 1,
-              },
-            },
-          };
-        });
-      }
-
-      // Appeler la logique spécifique à la méthode "Chasse" si elle est active
-      const isChasseActive = get().activeMethodId === "chasse";
-      if (isChasseActive && useAppManagerStore.getState().isPlaying) {
-        const chasseStore = useChasseStore.getState();
-        chasseStore.updateChasseState(number);
-
-        // Décrémenter le compteur de tours en phase de jeu si nécessaire
-        if (chasseStore.chasseState.phase === "play") {
-          chasseStore.decrementPlayTours();
-        }
-      }
+      useMethodManagerStore.getState().playNumber(activeMethodId, number);
     },
 
-    setActiveMethod: (id) => {
-      set({ activeMethodId: id });
-    },
+    setActiveMethod: (id) => set({ activeMethodId: id }),
 
     toggleCyclicMode: () => {
       set((state) => ({ cyclicMode: !state.cyclicMode }));
     },
 
-    toggleMethod: (id) => {
-      set((state) => ({
-        methods: state.methods.map((m) =>
-          m.id === id ? { ...m, selected: !m.selected } : m
-        ),
-      }));
-    },
-
     reorderMethods: (startIndex, endIndex) => {
       set((state) => {
-        const sortedMethods = [...state.methods];
-        const pendingMethods = state.pendingMethods;
-
-        const selectedMethods = sortedMethods.filter((m) =>
-          pendingMethods.includes(m.id)
-        );
-        const unselectedMethods = sortedMethods.filter(
-          (m) => !pendingMethods.includes(m.id)
-        );
-
-        const [removed] = selectedMethods.splice(startIndex, 1);
-        selectedMethods.splice(endIndex, 0, removed);
-
-        const reorderedMethods = [
-          ...selectedMethods.map((m, i) => ({ ...m, order: i })),
-          ...unselectedMethods,
-        ];
-
-        return { methods: reorderedMethods };
+        const pendingMethods = [...state.pendingMethods];
+        const [moved] = pendingMethods.splice(startIndex, 1);
+        pendingMethods.splice(endIndex, 0, moved);
+        return { pendingMethods };
       });
     },
 
-    setPendingMethods: (methods) => {
-      set({ pendingMethods: methods });
-    },
+    setPendingMethods: (methods) => set({ pendingMethods: methods }),
 
+    // Les méthodes choisies d'abord, dans leur ordre de passage, puis les autres
     getSortedMethods: () => {
-      const state = get();
-      return [...state.methods].sort((a, b) => {
-        const aSelected = state.pendingMethods.includes(a.id);
-        const bSelected = state.pendingMethods.includes(b.id);
-
-        if (aSelected === bSelected) return a.order - b.order;
-        return aSelected ? -1 : 1;
-      });
+      const { methods, pendingMethods } = get();
+      return [
+        ...pendingMethods.flatMap((id) => methods.filter((m) => m.id === id)),
+        ...methods.filter((m) => !pendingMethods.includes(m.id)),
+      ];
     },
+
+    reset: () => set(DEFAULT_STATE),
   })
 );

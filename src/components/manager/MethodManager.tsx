@@ -5,7 +5,7 @@ import type { Method } from "../../types/methodsTypes";
 import MethodConfig from "../config/MethodConfig";
 import HistoryDisplay from "../history/HistoryDisplay";
 import MethodsModal from "../modal/MethodsModal";
-import Alert from "../shared/Alert";
+import NumberField from "../shared/NumberField";
 
 const MethodManager: FC = () => {
   const [activeTab, setActiveTab] = useState<"history" | "stats" | "trends">(
@@ -13,7 +13,6 @@ const MethodManager: FC = () => {
   );
   const [configMethodId, setConfigMethodId] = useState<string | null>(null);
   const [methodsModalOpen, setMethodsModalOpen] = useState(false);
-  const { getSortedMethods } = useRouletteStore();
   const {
     capital,
     timer,
@@ -25,13 +24,14 @@ const MethodManager: FC = () => {
     togglePlay,
     reset,
     sessionLocked,
+    isPlaying,
     activeMethodId,
     pendingMethods,
+    getSortedMethods,
   } = useRouletteStore();
 
   return (
     <div className="flex flex-col h-full gap-4">
-      <Alert />
       <div className="border-2 border-roulette-gold/30 p-4 rounded-lg">
         {/* Capital */}
         <div className="mb-4">
@@ -43,48 +43,11 @@ const MethodManager: FC = () => {
               <label className="block text-roulette-gold/80 text-sm">
                 Capital Initial:
               </label>
-              <input
-                type="text"
-                inputMode="decimal"
+              <NumberField
+                decimal
                 disabled={sessionLocked}
-                value={capital.initial === 0 ? "" : capital.initial.toString()}
-                onKeyDown={(e) => {
-                  if (e.key === ".") {
-                    e.preventDefault();
-                    const cursorPosition = e.currentTarget.selectionStart || 0;
-                    const currentValue = e.currentTarget.value;
-                    const newValue = !currentValue.includes(",")
-                      ? currentValue.slice(0, cursorPosition) +
-                        "," +
-                        currentValue.slice(cursorPosition)
-                      : currentValue;
-                    e.currentTarget.value = newValue;
-                    setTimeout(() => {
-                      e.currentTarget.selectionStart =
-                        e.currentTarget.selectionEnd = cursorPosition + 1;
-                    }, 0);
-                  }
-                }}
-                onChange={(e) => {
-                  const inputValue = e.target.value.replace(",", ".");
-                  const regex = /^\d*(\.\d{0,2})?$/;
-                  if (regex.test(inputValue) || inputValue === "") {
-                    setCapital("initial", inputValue === "" ? "" : inputValue);
-                  }
-                }}
-                onBlur={() => {
-                  const currentValue = String(capital.initial);
-                  if (currentValue === "" || currentValue === ".") {
-                    setCapital("initial", 0);
-                  } else {
-                    let normalizedValue = parseFloat(
-                      String(capital.initial).replace(",", ".")
-                    );
-                    normalizedValue = Math.max(0.01, normalizedValue);
-                    setCapital("initial", Number(normalizedValue.toFixed(2)));
-                  }
-                }}
-                className="bg-roulette-navy border border-roulette-gold/30 p-1 rounded w-full text-white"
+                value={capital.initial}
+                onChange={(value) => setCapital("initial", value)}
               />
             </div>
             <div>
@@ -126,36 +89,32 @@ const MethodManager: FC = () => {
               <label className="block text-roulette-gold/80 text-sm">
                 Temps (min):
               </label>
-              <input
-                type="number"
+              <NumberField
                 disabled={sessionLocked}
                 value={timer.duration}
-                onChange={(e) => setTimer(+e.target.value)}
-                className="bg-roulette-navy border border-roulette-gold/30 p-1 rounded w-full text-white"
+                onChange={setTimer}
               />
             </div>
             <div>
               <label className="block text-roulette-gold/80 text-sm">
                 Perte max (%):
               </label>
-              <input
-                type="number"
+              <NumberField
+                decimal
                 disabled={sessionLocked}
                 value={limits.maxLoss}
-                onChange={(e) => setMaxLoss(+e.target.value)}
-                className="bg-roulette-navy border border-roulette-gold/30 p-1 rounded w-full text-white"
+                onChange={setMaxLoss}
               />
             </div>
             <div>
               <label className="block text-roulette-gold/80 text-sm">
                 Objectif gain (%):
               </label>
-              <input
-                type="number"
+              <NumberField
+                decimal
                 disabled={sessionLocked}
                 value={limits.targetProfit}
-                onChange={(e) => setTargetProfit(+e.target.value)}
-                className="bg-roulette-navy border border-roulette-gold/30 p-1 rounded w-full text-white"
+                onChange={setTargetProfit}
               />
             </div>
           </div>
@@ -166,6 +125,12 @@ const MethodManager: FC = () => {
             <h3 className="font-semibold mb-2 text-roulette-gold">
               Gestion de la session
             </h3>
+            {isPlaying && (
+              <span className="text-sm text-white">
+                Temps restant : {Math.floor(timer.remaining / 60)}:
+                {String(timer.remaining % 60).padStart(2, "0")}
+              </span>
+            )}
           </div>
           <div className="bg-roulette-roi/30 border border-roulette-gold/30 rounded-lg p-4 space-y-2">
             {getSortedMethods().map((method: Method) => (
@@ -177,7 +142,7 @@ const MethodManager: FC = () => {
                   className={`w-3 h-3 rounded-full border ${
                     !pendingMethods.includes(method.id)
                       ? "border-red-500 bg-red-900/20"
-                      : method.id === activeMethodId
+                      : isPlaying && method.id === activeMethodId
                       ? "border-green-500 bg-green-400"
                       : "border-green-500 bg-green-900/20"
                   }`}
@@ -202,16 +167,13 @@ const MethodManager: FC = () => {
             </button>
             <button
               className="bg-gray-700 text-white px-4 py-2 rounded border border-roulette-gold/30 hover:border-roulette-gold"
-              onClick={() => {
-                console.log("Réinitialisation manuelle demandée");
-                reset();
-              }}
+              onClick={reset}
             >
               Réinitialiser
             </button>
           </div>
           <button
-            className="bg-roulette-navy text-white px-4 py-2 rounded border border-roulette-gold/30 hover:border-roulette-gold"
+            className="bg-roulette-navy text-white px-4 py-2 rounded border border-roulette-gold/30 hover:border-roulette-gold disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={() => setMethodsModalOpen(true)}
             disabled={sessionLocked}
           >
@@ -221,7 +183,7 @@ const MethodManager: FC = () => {
       </div>
 
       {/* Section historique et stats */}
-      <div className="border-2 border-roulette-gold/30 p-4 rounded-lg flex-1">
+      <div className="border-2 border-roulette-gold/30 p-4 rounded-lg flex-1 flex flex-col">
         <div className="flex gap-4 mb-4">
           <button
             className={`text-roulette-gold/80 px-4 py-2 ${
@@ -249,28 +211,29 @@ const MethodManager: FC = () => {
           </button>
         </div>
 
-        <div className="bg-roulette-roi p-4 rounded h-[calc(100%-3.5rem)]">
+        <div className="bg-roulette-roi p-4 rounded flex-1">
           {activeTab === "history" && <HistoryDisplay />}
           {activeTab === "stats" && (
-            <div className="color: text-white">Statistiques des méthodes</div>
+            <div className="text-white">Statistiques des méthodes</div>
           )}
           {activeTab === "trends" && (
-            <div className="color: text-white">Tendances de la session</div>
+            <div className="text-white">Tendances de la session</div>
           )}
         </div>
       </div>
 
       {/* Composant de configuration */}
-      <MethodConfig
-        methodId={configMethodId!}
-        isOpen={configMethodId !== null}
-        onClose={() => setConfigMethodId(null)}
-      />
+      {configMethodId && (
+        <MethodConfig
+          key={configMethodId}
+          methodId={configMethodId}
+          onClose={() => setConfigMethodId(null)}
+        />
+      )}
 
       <MethodsModal
         isOpen={methodsModalOpen}
         onClose={() => setMethodsModalOpen(false)}
-        configMethodId={configMethodId}
         setConfigMethodId={setConfigMethodId}
       />
     </div>

@@ -3,26 +3,41 @@ import { FC, useEffect } from "react";
 import { useRouletteStore } from "../../store/useRouletteStore";
 
 const Alert: FC = () => {
-  const errors = useRouletteStore().validationErrors || [];
+  const { validationErrors, clearValidationErrors, notice, clearNotice } =
+    useRouletteStore();
 
+  // Les erreurs disparaissent seules après 6 secondes
   useEffect(() => {
-    if (errors.length > 0) {
-      console.log("Composant Alert: Erreurs détectées", errors);
-    }
-  }, [errors]);
+    if (validationErrors.length === 0) return;
+    const timer = setTimeout(clearValidationErrors, 6000);
+    return () => clearTimeout(timer);
+  }, [validationErrors, clearValidationErrors]);
 
-  if (errors.length === 0) return null;
+  if (validationErrors.length === 0 && !notice) return null;
+
+  const renderMessage = (text: string, color: string, onClose: () => void) => (
+    <div
+      key={text}
+      className={`${color} border-2 text-white p-4 rounded-lg mb-2 shadow-xl font-bold flex justify-between gap-4`}
+    >
+      <span>{text}</span>
+      <button onClick={onClose} aria-label="Fermer le message">
+        ✕
+      </button>
+    </div>
+  );
 
   return (
     <div className="fixed top-4 right-4 z-[9999] w-96">
-      {errors.map((error: string, index: number) => (
-        <div
-          key={index}
-          className="bg-red-900/90 border-2 border-red-500 text-white p-4 rounded-lg mb-2 shadow-xl font-bold"
-        >
-          {error}
-        </div>
-      ))}
+      {validationErrors.map((error) =>
+        renderMessage(error, "bg-red-900 border-red-500", clearValidationErrors)
+      )}
+      {notice &&
+        renderMessage(
+          notice,
+          "bg-roulette-roi border-roulette-gold",
+          clearNotice
+        )}
     </div>
   );
 };

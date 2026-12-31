@@ -1,4 +1,4 @@
-import { FC, useEffect } from "react";
+import { FC } from "react";
 import BetMarker from "./BetMaker";
 import {
   BetType,
@@ -28,24 +28,6 @@ interface BetsOverlayProps {
 }
 
 const BetsOverlay: FC<BetsOverlayProps> = ({ bets }) => {
-  // Log pour déboguer les mises reçues
-  useEffect(() => {
-    console.log(`BetsOverlay: ${bets.length} mises reçues`);
-    if (bets.length > 0) {
-      console.log("Détail des mises reçues:", JSON.stringify(bets));
-
-      // Vérifier si les mises contiennent les numéros attendus
-      const numberValues = bets
-        .filter((bet) => bet.type === "number")
-        .map((bet) => bet.value);
-      console.log("Numéros à miser:", numberValues);
-    }
-  }, [bets]);
-
-  // Vérifier si nous avons des mises de type "number"
-  const numberBets = bets.filter((bet) => bet.type === "number");
-  console.log(`BetsOverlay: ${numberBets.length} mises de type "number"`);
-
   return (
     <div className="grid grid-cols-14 grid-rows-5 gap-1 h-full">
       <div className="row-span-3 grid grid-rows-2 gap-1">

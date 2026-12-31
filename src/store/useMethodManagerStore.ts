@@ -1,73 +1,82 @@
 // src/store/useMethodManagerStore.ts
 import { create } from "zustand";
+import { useAppManagerStore } from "./useAppManagerStore";
 import { useChasseStore } from "./useChasseStore";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodCapitalStore } from "./useMethodCapitalStore";
-
-export interface StoreState {
-  activeMethodId: string | null;
-}
+import { useMethodConfigStore } from "./useMethodConfigStore";
 
 export interface StoreActions {
+  startFirstMethod: () => void;
   switchToNextMethod: (currentMethodId: string) => void;
-  initializeMethod: (methodId: string) => void;
-  reset: () => void;
+  playNumber: (methodId: string, number: number) => void;
 }
 
-export const useMethodManagerStore = create<StoreState & StoreActions>(
-  (set) => ({
-    activeMethodId: null,
+const isReady = (methodId: string) =>
+  useCommonMethodsStore
+    .getState()
+    .methods.some((m) => m.id === methodId && m.ready);
 
-    switchToNextMethod: (currentMethodId) => {
-      const { pendingMethods, cyclicMode } = useCommonMethodsStore.getState();
-      const currentIndex = pendingMethods.indexOf(currentMethodId);
+// Pose les mises du prochain tour si la méthode est en phase de jeu
+const placeBets = (methodId: string) => {
+  const { phase, selectedNumbers } = useChasseStore.getState().chasseState;
+  if (methodId !== "chasse" || phase !== "play") return;
 
-      // Finaliser la méthode actuelle
-      useMethodCapitalStore.getState().finalizeMethodCapital(currentMethodId);
+  const { betUnit } = useMethodConfigStore.getState().getMethodConfig(methodId);
+  const placed = useMethodCapitalStore
+    .getState()
+    .deductBets(methodId, selectedNumbers.map(() => ({ amount: betUnit })));
+  if (!placed) useAppManagerStore.getState().stopSession("capital");
+};
 
-      // Vérifier si on peut passer à la méthode suivante
-      if (currentIndex === -1 || pendingMethods.length === 0) {
-        console.log("Aucune méthode suivante disponible");
-        return;
-      }
+const startMethod = (methodId: string) => {
+  useCommonMethodsStore.getState().setActiveMethod(methodId);
+  useMethodCapitalStore.getState().initializeMethodCapital(methodId);
+  if (methodId === "chasse") useChasseStore.getState().initializeChasse();
+  placeBets(methodId);
+};
 
-      // En mode non cyclique, si on est à la dernière méthode
-      if (!cyclicMode && currentIndex === pendingMethods.length - 1) {
-        console.log("Fin de la dernière méthode en mode non cyclique");
-        return;
-      }
+export const useMethodManagerStore = create<StoreActions>((_set, get) => ({
+  startFirstMethod: () => {
+    const first = useCommonMethodsStore.getState().pendingMethods.find(isReady);
+    if (first) startMethod(first);
+  },
 
-      // Déterminer la prochaine méthode
-      const nextMethodId =
-        pendingMethods[(currentIndex + 1) % pendingMethods.length];
-      console.log(`Transition de ${currentMethodId} vers ${nextMethodId}`);
+  // Méthode suivante dans l'ordre choisi ; en mode cyclique, on repart du début
+  switchToNextMethod: (currentMethodId) => {
+    const { pendingMethods, cyclicMode } = useCommonMethodsStore.getState();
+    const index = pendingMethods.indexOf(currentMethodId);
+    const following = pendingMethods.slice(index + 1);
+    if (cyclicMode) following.push(...pendingMethods.slice(0, index + 1));
 
-      // Mettre à jour l'ID de la méthode active
-      set({ activeMethodId: nextMethodId });
-      useCommonMethodsStore.setState({ activeMethodId: nextMethodId });
+    const next = following.find(isReady);
+    if (next) startMethod(next);
+    else useAppManagerStore.getState().stopSession("methodsDone");
+  },
 
-      // Initialiser la nouvelle méthode
-      useMethodCapitalStore.getState().initializeMethodCapital(nextMethodId);
+  // Fait avancer la méthode active après la sortie d'un numéro
+  playNumber: (methodId, number) => {
+    if (methodId !== "chasse") return;
+    const chasse = useChasseStore.getState();
+    const { phase, selectedNumbers } = chasse.chasseState;
 
-      // Initialiser la méthode spécifique
-      if (nextMethodId === "chasse") {
-        useChasseStore.getState().initializeChasse();
-      }
-    },
+    if (phase === "play") {
+      const { betUnit } = useMethodConfigStore
+        .getState()
+        .getMethodConfig(methodId);
+      const won = selectedNumbers.includes(number);
+      useMethodCapitalStore.getState().settleBets(methodId, won ? betUnit : 0);
+      chasse.decrementPlayTours();
+    } else {
+      chasse.updateChasseState();
+    }
 
-    initializeMethod: (methodId) => {
-      console.log(`Initialisation de la méthode ${methodId}`);
-      set({ activeMethodId: methodId });
-      useCommonMethodsStore.setState({ activeMethodId: methodId });
+    if (useAppManagerStore.getState().checkLimits()) return;
 
-      if (methodId === "chasse") {
-        useChasseStore.getState().initializeChasse();
-      }
-    },
-
-    reset: () => {
-      console.log("Réinitialisation du gestionnaire de méthodes");
-      set({ activeMethodId: null });
-    },
-  })
-);
+    if (useChasseStore.getState().chasseState.phase === "finished") {
+      get().switchToNextMethod(methodId);
+    } else {
+      placeBets(methodId);
+    }
+  },
+}));

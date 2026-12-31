@@ -1,106 +1,22 @@
-import { FC, useEffect, useMemo } from "react";
-import { useCommonMethodsStore } from "../../store/useCommonMethodsStore";
-import { useMethodCapitalStore } from "../../store/useMethodCapitalStore";
+import { FC } from "react";
 import { useRouletteStore } from "../../store/useRouletteStore";
 import { RouletteNumber } from "../../types/roulette";
 import { formatRouletteNumber } from "../../utils/rouletteUtils";
 import BetsOverlay from "./BetsOverlay";
 
-interface RouletteTableProps {
-  onNumberClick?: (number: RouletteNumber) => void;
-  highlightedNumbers?: RouletteNumber[];
-  bets?: { number: RouletteNumber; amount: number }[];
-}
+const RouletteTable: FC = () => {
+  const { chasseState, getMethodConfig, isPlaying, activeMethodId, addSpin } =
+    useRouletteStore();
 
-const RouletteTable: FC<RouletteTableProps> = ({ onNumberClick }) => {
-  const { chasseState, methodConfigs, isPlaying } = useRouletteStore();
-  // Récupérer activeMethodId directement du store
-  const activeMethodId = useCommonMethodsStore((state) => state.activeMethodId);
-  const config = methodConfigs["chasse"];
-  const addSpin = useCommonMethodsStore((state) => state.addSpin);
-  const creditWin = useMethodCapitalStore((state) => state.creditWin);
-
-  // Log pour déboguer l'état de chasseState (une seule fois lors des changements importants)
-  useEffect(() => {
-    if (chasseState.phase === "play") {
-      console.log("État de chasseState dans RouletteTable:", {
-        phase: chasseState.phase,
-        selectedNumbers: chasseState.selectedNumbers,
-        remainingPlayTours: chasseState.remainingPlayTours,
-      });
-    }
-  }, [
-    chasseState.phase,
-    chasseState.remainingPlayTours,
-    chasseState.selectedNumbers,
-  ]);
-
-  // Calculer les mises une seule fois avec useMemo
-  const bets = useMemo(() => {
-    // Ne générer les mises que si nous sommes en phase de jeu
-    if (chasseState.phase !== "play") {
-      return [];
-    }
-
-    if (!activeMethodId) {
-      console.log(
-        "Aucune méthode active (activeMethodId=null), pas de mises à afficher"
-      );
-      return [];
-    }
-
-    switch (activeMethodId) {
-      case "chasse":
-        if (chasseState.selectedNumbers.length > 0) {
-          const generatedBets = chasseState.selectedNumbers.map((number) => ({
-            type: "number" as const,
-            value: number,
-            amount: config?.betUnit || 0.2,
-          }));
-
-          // Log une seule fois lors de la génération initiale des mises
-          if (chasseState.remainingPlayTours === 12) {
-            console.log("Mises générées pour le tapis:", generatedBets);
-          }
-
-          return generatedBets;
-        } else {
-          return [];
-        }
-      default:
-        return [];
-    }
-  }, [
-    chasseState.phase,
-    chasseState.selectedNumbers,
-    chasseState.remainingPlayTours,
-    activeMethodId,
-    config,
-  ]);
-
-  const handleNumberClick = (number: RouletteNumber) => {
-    if (!isPlaying) return;
-
-    console.log(
-      `Clic sur le numéro ${number}, méthode active: ${activeMethodId}, phase: ${chasseState.phase}, tours restants: ${chasseState.remainingPlayTours}`
-    );
-
-    // Vérifier si le numéro cliqué est un numéro sélectionné pour les mises
-    if (
-      chasseState.phase === "play" &&
-      activeMethodId &&
-      chasseState.selectedNumbers.includes(number)
-    ) {
-      console.log(`Numéro gagnant: ${number}, crédit du gain`);
-      // Créditer le gain (mise * 36)
-      const betAmount = config?.betUnit || 0.2;
-      creditWin(activeMethodId, betAmount);
-    }
-
-    // Ajouter le spin et déclencher le callback
-    addSpin(number);
-    onNumberClick?.(number);
-  };
+  // Mises posées sur le tapis pour le prochain numéro
+  const bets =
+    isPlaying && activeMethodId === "chasse" && chasseState.phase === "play"
+      ? chasseState.selectedNumbers.map((number) => ({
+          type: "number" as const,
+          value: number,
+          amount: getMethodConfig("chasse").betUnit,
+        }))
+      : [];
 
   const renderNumber = (number: number) => (
     <div
@@ -108,7 +24,7 @@ const RouletteTable: FC<RouletteTableProps> = ({ onNumberClick }) => {
       className={`${getNumberColor(
         number
       )} text-white p-4 flex items-center justify-center cursor-pointer hover:opacity-80`}
-      onClick={() => handleNumberClick(number as RouletteNumber)}
+      onClick={() => addSpin(number as RouletteNumber)}
     >
       {formatRouletteNumber(number)}
     </div>
@@ -117,7 +33,7 @@ const RouletteTable: FC<RouletteTableProps> = ({ onNumberClick }) => {
   const renderText = (text: string, color = "green") => (
     <div
       key={text}
-      className={`bg-roulette-${color} text-white p-4 text-center cursor-pointer hover:opacity-80`}
+      className={`bg-roulette-${color} text-white p-4 text-center`}
     >
       {text}
     </div>
@@ -130,12 +46,6 @@ const RouletteTable: FC<RouletteTableProps> = ({ onNumberClick }) => {
     ];
     return redNumbers.includes(num) ? "bg-roulette-red" : "bg-roulette-black";
   };
-
-  // Déterminer si les mises doivent être affichées
-  const shouldShowBets =
-    chasseState.phase === "play" &&
-    chasseState.selectedNumbers.length > 0 &&
-    chasseState.remainingPlayTours >= 0; // Inclure le dernier tour (0)
 
   return (
     <div className="max-w-4xl mx-auto p-4 pb-0 relative">
@@ -192,7 +102,7 @@ const RouletteTable: FC<RouletteTableProps> = ({ onNumberClick }) => {
       </div>
 
       {/* N'afficher les mises que si nous sommes en phase de jeu */}
-      {shouldShowBets && (
+      {bets.length > 0 && (
         <div
           key={JSON.stringify(chasseState.selectedNumbers)}
           className="absolute pointer-events-none z-10"

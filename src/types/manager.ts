@@ -25,5 +25,5 @@ export interface MethodStats {
 export interface MethodCapital {
   initial: number      // Capital reçu du manager
   current: number      // Capital évolutif de la méthode
-  validated?: number   // Capital validé en fin de méthode
+  stake: number        // Mises posées, en attente du prochain numéro
 }

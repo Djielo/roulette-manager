@@ -1,4 +1,4 @@
-import { FC, useEffect } from "react";
+import { FC } from "react";
 
 interface BetMarkerProps {
   amount: number;
@@ -6,11 +6,6 @@ interface BetMarkerProps {
 }
 
 const BetMarker: FC<BetMarkerProps> = ({ amount, type = "default" }) => {
-  // Log pour déboguer le rendu du marqueur
-  useEffect(() => {
-    console.log(`BetMarker rendu avec amount=${amount}, type=${type}`);
-  }, [amount, type]);
-
   // Déterminer la forme et la couleur selon le type
   const getStyles = (type: string) => {
     switch (type) {

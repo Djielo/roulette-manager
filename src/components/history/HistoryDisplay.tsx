@@ -27,9 +27,9 @@ const HistoryDisplay: FC = () => {
 
   return (
     <div className="h-48 overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-roulette-gold/80">
-      <div className="grid grid-cols-12 gap-1">
-        {[...history].reverse().map((spin) => (
-          <div key={spin.timestamp}>{renderNumber(spin.number)}</div>
+      <div className="flex flex-wrap gap-1">
+        {[...history].reverse().map((spin, index) => (
+          <div key={history.length - index}>{renderNumber(spin.number)}</div>
         ))}
       </div>
     </div>

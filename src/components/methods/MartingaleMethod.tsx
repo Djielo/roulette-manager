@@ -5,7 +5,7 @@ import { MartingaleConfig } from '../../types/methods/martingale'
 const DEFAULT_SEQUENCE = [1, 1, 1, 2, 3, 5, 8, 17, 35]
 
 const MartingaleMethod: FC = () => {
-  const [config, setConfig] = useState<MartingaleConfig>({
+  const [config] = useState<MartingaleConfig>({
     sequence: DEFAULT_SEQUENCE,
     currentIndex: 0,
     betUnit: 0.2

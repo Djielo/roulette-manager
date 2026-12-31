@@ -35,7 +35,7 @@ const DevTools: FC = () => {
               <h3 className="text-roulette-gold font-bold mb-2">Timer</h3>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <div>Durée: {store.timer.duration}min</div>
-                <div>Restant: {store.timer.remaining}min</div>
+                <div>Restant: {store.timer.remaining}s</div>
               </div>
             </div>
 
@@ -43,8 +43,8 @@ const DevTools: FC = () => {
             <div>
               <h3 className="text-roulette-gold font-bold mb-2">Historique</h3>
               <div className="text-sm flex flex-wrap gap-1">
-                {store.history.map((spin) => (
-                  <span key={spin.timestamp} className="bg-gray-700 px-2 py-1 rounded">
+                {store.history.map((spin, index) => (
+                  <span key={index} className="bg-gray-700 px-2 py-1 rounded">
                     {spin.number}
                   </span>
                 ))}

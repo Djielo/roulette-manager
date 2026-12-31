@@ -6,7 +6,7 @@ import { useMethodConfigStore } from "./useMethodConfigStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
 
 export interface Capital {
-  initial: number;
+  initial: number; // Capital au début de la session
   current: number;
   evolution: {
     amount: number;
@@ -15,21 +15,25 @@ export interface Capital {
 }
 
 export interface TimerState {
-  duration: number;
-  remaining: number;
-  isRunning: boolean;
+  duration: number; // en minutes
+  remaining: number; // en secondes
 }
 
 export interface GameLimits {
   maxLoss: number;
   targetProfit: number;
-  betUnit: number;
 }
+
+export type StopReason =
+  | "timer"
+  | "maxLoss"
+  | "targetProfit"
+  | "capital"
+  | "methodsDone";
 
 export interface SessionState {
   isActive: boolean;
-  hasExpired: boolean;
-  stoppedBy: "timer" | "maxLoss" | "targetProfit" | null;
+  stoppedBy: StopReason | null;
   lastSessionEndTime: number | null;
 }
 
@@ -41,48 +45,50 @@ export interface StoreState {
   sessionLocked: boolean;
   isPlaying: boolean;
   validationErrors: string[];
+  notice: string | null; // Message d'information (fin de session, etc.)
 }
 
 export interface StoreActions {
-  setCapital: (type: "initial" | "current", value: string | number) => void;
+  setCapital: (type: "initial" | "current", value: number) => void;
   setTimer: (value: number) => void;
-  startTimer: () => void;
-  updateLimits: (updates: Partial<GameLimits>) => void;
   setMaxLoss: (value: number) => void;
   setTargetProfit: (value: number) => void;
   togglePlay: () => void;
+  stopSession: (reason: StopReason) => void;
+  checkLimits: () => boolean;
   reset: () => void;
   validateStartConditions: () => boolean;
+  showError: (message: string) => void;
   clearValidationErrors: () => void;
+  clearNotice: () => void;
 }
 
 const DEFAULT_CAPITAL: Capital = {
   initial: 30,
   current: 30,
-  evolution: {
-    amount: 0,
-    percentage: 0,
-  },
+  evolution: { amount: 0, percentage: 0 },
 };
 
-const DEFAULT_TIMER: TimerState = {
-  duration: 20,
-  remaining: 20,
-  isRunning: false,
-};
+const DEFAULT_TIMER: TimerState = { duration: 20, remaining: 20 * 60 };
 
-const DEFAULT_LIMITS: GameLimits = {
-  maxLoss: 10,
-  targetProfit: 5,
-  betUnit: 0.2,
-};
+const DEFAULT_LIMITS: GameLimits = { maxLoss: 10, targetProfit: 5 };
 
 const DEFAULT_SESSION: SessionState = {
   isActive: false,
-  hasExpired: false,
   stoppedBy: null,
   lastSessionEndTime: null,
 };
+
+const STOP_MESSAGES: Record<StopReason, string> = {
+  timer: "Session terminée : le temps est écoulé.",
+  maxLoss: "Session terminée : la perte maximale est atteinte.",
+  targetProfit: "Session terminée : l'objectif de gain est atteint.",
+  capital: "Session terminée : capital insuffisant pour la mise suivante.",
+  methodsDone: "Session terminée : toutes les méthodes ont été jouées.",
+};
+
+// Un seul chronomètre à la fois pour toute l'application
+let timerId: ReturnType<typeof setInterval> | undefined;
 
 export const useAppManagerStore = create<StoreState & StoreActions>(
   (set, get) => ({
@@ -93,314 +99,200 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     sessionLocked: false,
     isPlaying: false,
     validationErrors: [],
+    notice: null,
 
     setCapital: (type, value) => {
-      const setId = Math.floor(Math.random() * 1000000); // ID unique pour tracer cette opération
-      console.log(
-        `[${setId}] setCapital appelé avec type=${type}, value=${value}, typeof value=${typeof value}`
-      );
-
       set((state) => {
-        // Convertir la valeur en nombre si c'est une chaîne
-        const numericValue =
-          typeof value === "string" ? parseFloat(value) || 0 : value;
-        console.log(`[${setId}] Valeur numérique calculée: ${numericValue}`);
-
-        // Créer une copie du capital actuel
-        const newCapital = { ...state.capital };
-
-        // Mettre à jour le type spécifié (initial ou current)
-        newCapital[type] = numericValue;
-
-        // Si on met à jour le capital initial, mettre également à jour le capital courant
-        if (type === "initial") {
-          newCapital.current = numericValue;
-          console.log(
-            `[${setId}] Mise à jour du capital initial ET courant à ${numericValue}`
-          );
-        }
-
-        // Calculer l'évolution
-        const initialValue =
-          typeof newCapital.initial === "string"
-            ? parseFloat(newCapital.initial) || 0
-            : newCapital.initial;
-
-        newCapital.evolution = {
-          amount: newCapital.current - initialValue,
-          percentage:
-            initialValue !== 0
-              ? ((newCapital.current - initialValue) / initialValue) * 100
-              : 0,
+        const initial = type === "initial" ? value : state.capital.initial;
+        // Changer le capital initial remet aussi le capital actuel à cette valeur
+        const amount = value - initial;
+        return {
+          capital: {
+            initial,
+            current: value,
+            evolution: {
+              amount,
+              percentage: initial !== 0 ? (amount / initial) * 100 : 0,
+            },
+          },
         };
-
-        console.log(`[${setId}] Nouveau capital:`, newCapital);
-
-        return { capital: newCapital };
       });
     },
 
     setTimer: (value) => {
-      set((state) => ({
-        timer: { ...state.timer, duration: value, remaining: value },
-      }));
-    },
-
-    startTimer: () => {
-      const interval = setInterval(() => {
-        const state = get();
-        const activeMethodId = useCommonMethodsStore.getState().activeMethodId;
-
-        const shouldStop = () => {
-          const { capital, limits } = state;
-          const lossPercentage =
-            ((capital.initial - capital.current) / capital.initial) * 100;
-          const profitPercentage =
-            ((capital.current - capital.initial) / capital.initial) * 100;
-
-          if (state.timer.remaining <= 0) return "timer";
-          if (lossPercentage >= limits.maxLoss) return "maxLoss";
-          if (profitPercentage >= limits.targetProfit) return "targetProfit";
-          return null;
-        };
-
-        const stopReason = shouldStop();
-        if (stopReason) {
-          clearInterval(interval);
-
-          // Enregistrer l'heure de fin de session
-          const lastSessionEndTime = Date.now();
-
-          set({
-            isPlaying: false,
-            session: {
-              isActive: false,
-              hasExpired: true,
-              stoppedBy: stopReason,
-              lastSessionEndTime,
-            },
-          });
-
-          // Si on est en mode cyclique, on passe à la méthode suivante
-          if (activeMethodId) {
-            const nextMethodId = useMethodManagerStore
-              .getState()
-              .getNextMethodId(activeMethodId);
-            if (nextMethodId) {
-              useMethodManagerStore
-                .getState()
-                .switchToNextMethod(activeMethodId, nextMethodId);
-            }
-          }
-
-          return;
-        }
-
-        set((state) => ({
-          timer: { ...state.timer, remaining: state.timer.remaining - 1 },
-        }));
-      }, 60000);
-    },
-
-    updateLimits: (updates) => {
-      set((state) => ({
-        limits: { ...state.limits, ...updates },
-      }));
+      set({ timer: { duration: value, remaining: value * 60 } });
     },
 
     setMaxLoss: (value) => {
-      set((state) => ({
-        limits: { ...state.limits, maxLoss: value },
-      }));
+      set((state) => ({ limits: { ...state.limits, maxLoss: value } }));
     },
 
     setTargetProfit: (value) => {
-      set((state) => ({
-        limits: { ...state.limits, targetProfit: value },
-      }));
+      set((state) => ({ limits: { ...state.limits, targetProfit: value } }));
     },
 
     togglePlay: () => {
-      const state = get();
-      if (!state.sessionLocked) {
-        // Vérifier le délai de sécurité entre les sessions uniquement en production
-        if (import.meta.env.PROD && state.session.lastSessionEndTime) {
-          const hoursSinceLastSession =
-            (Date.now() - state.session.lastSessionEndTime) / (1000 * 60 * 60);
-          if (hoursSinceLastSession < 1) {
-            set((state) => ({
-              validationErrors: [
-                ...state.validationErrors,
-                `Vous devez attendre encore ${Math.ceil(
-                  60 - hoursSinceLastSession * 60
-                )} minutes avant de pouvoir démarrer une nouvelle session`,
-              ],
-            }));
-            return;
-          }
-        }
+      const { sessionLocked, session, capital, timer } = get();
+      if (sessionLocked) return;
 
-        const isValid = get().validateStartConditions();
-        if (!isValid) {
+      // Délai de sécurité entre deux sessions, uniquement en production
+      if (import.meta.env.PROD && session.lastSessionEndTime) {
+        const minutes = (Date.now() - session.lastSessionEndTime) / 60000;
+        if (minutes < 60) {
+          set({
+            validationErrors: [
+              `Vous devez attendre encore ${Math.ceil(
+                60 - minutes
+              )} minutes avant de pouvoir démarrer une nouvelle session`,
+            ],
+          });
           return;
         }
-
-        const pendingMethods = useCommonMethodsStore.getState().pendingMethods;
-        const firstMethodId = pendingMethods[0];
-
-        console.log("========== DÉMARRAGE DU JEU ==========");
-        console.log("Première méthode:", firstMethodId);
-        console.log("Méthodes en attente:", pendingMethods);
-
-        set({
-          isPlaying: true,
-          sessionLocked: true,
-          session: {
-            isActive: true,
-            hasExpired: false,
-            stoppedBy: null,
-            lastSessionEndTime: null,
-          },
-        });
-
-        if (firstMethodId) {
-          console.log("Initialisation de la première méthode...");
-          useMethodManagerStore.getState().initializeMethod(firstMethodId);
-
-          console.log("Initialisation du capital de la méthode...");
-          useMethodCapitalStore
-            .getState()
-            .initializeMethodCapital(firstMethodId);
-
-          console.log("Mise à jour de l'activeMethodId...");
-          useCommonMethodsStore.setState((state) => ({
-            ...state,
-            activeMethodId: firstMethodId,
-          }));
-
-          console.log("État final après initialisation:");
-          console.log(
-            "- activeMethodId:",
-            useCommonMethodsStore.getState().activeMethodId
-          );
-          console.log(
-            "- methodCapital:",
-            useMethodCapitalStore.getState().methodCapital
-          );
-        }
-
-        get().startTimer();
-        get().clearValidationErrors();
-        console.log("====================================");
       }
+
+      if (!get().validateStartConditions()) return;
+
+      // La nouvelle session part du capital actuel
+      get().setCapital("initial", capital.current);
+      set({
+        isPlaying: true,
+        sessionLocked: true,
+        notice: null,
+        timer: { ...timer, remaining: timer.duration * 60 },
+        session: { ...DEFAULT_SESSION, isActive: true },
+      });
+
+      // Chronomètre calé sur l'heure de fin
+      const endsAt = Date.now() + timer.duration * 60000;
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+        set((state) => ({ timer: { ...state.timer, remaining } }));
+        if (remaining === 0) get().stopSession("timer");
+      }, 1000);
+
+      const { methods, pendingMethods } = useCommonMethodsStore.getState();
+      const skipped = methods.filter(
+        (m) => pendingMethods.includes(m.id) && !m.ready
+      );
+      if (skipped.length > 0) {
+        set({
+          notice: `Pas encore programmé, donc passé pendant la session : ${skipped
+            .map((m) => m.name)
+            .join(", ")}`,
+        });
+      }
+
+      useMethodManagerStore.getState().startFirstMethod();
+    },
+
+    stopSession: (reason) => {
+      if (!get().isPlaying) return;
+      clearInterval(timerId);
+
+      // Les mises posées pour le tour suivant ne seront pas jouées : on les rend
+      const { activeMethodId } = useCommonMethodsStore.getState();
+      if (activeMethodId) {
+        useMethodCapitalStore.getState().refundBets(activeMethodId);
+      }
+
+      // Déverrouiller : réglages modifiables et nouvelle session possible
+      set({
+        isPlaying: false,
+        sessionLocked: false,
+        notice: STOP_MESSAGES[reason],
+        session: {
+          isActive: false,
+          stoppedBy: reason,
+          lastSessionEndTime: Date.now(),
+        },
+      });
+    },
+
+    // Vérifie perte max et objectif de gain ; renvoie true si la session s'arrête
+    checkLimits: () => {
+      const { capital, limits } = get();
+      const evolution = Number(capital.evolution.percentage.toFixed(6));
+      if (evolution <= -limits.maxLoss) {
+        get().stopSession("maxLoss");
+        return true;
+      }
+      if (evolution >= limits.targetProfit) {
+        get().stopSession("targetProfit");
+        return true;
+      }
+      return false;
     },
 
     reset: () => {
-      console.log("Réinitialisation de l'application...");
+      clearInterval(timerId);
+      const { session } = get();
 
-      // Enregistrer l'heure de fin de session
-      const currentSession = get().session;
-      const lastSessionEndTime = currentSession.isActive
-        ? Date.now()
-        : currentSession.lastSessionEndTime;
-
-      // Réinitialiser le store principal
       set({
         capital: DEFAULT_CAPITAL,
         timer: DEFAULT_TIMER,
         limits: DEFAULT_LIMITS,
         session: {
           ...DEFAULT_SESSION,
-          lastSessionEndTime,
+          lastSessionEndTime: session.isActive
+            ? Date.now()
+            : session.lastSessionEndTime,
         },
         sessionLocked: false,
         isPlaying: false,
         validationErrors: [],
+        notice: null,
       });
 
-      // Réinitialiser les autres stores
+      // L'historique est vidé avant la Chasse, qui s'appuie dessus
+      useCommonMethodsStore.getState().reset();
       useMethodCapitalStore.getState().reset();
-      useMethodManagerStore.getState().reset();
-
-      // Réinitialiser le store de la méthode Chasse
       useChasseStore.getState().initializeChasse();
-
-      // Réinitialiser le store commun des méthodes
-      useCommonMethodsStore.setState((state) => ({
-        ...state,
-        cyclicMode: true,
-        activeMethodId: null,
-        pendingMethods: [],
-        history: [],
-        methods: state.methods.map((method) => ({
-          ...method,
-          selected: false,
-        })),
-      }));
-
-      console.log("Réinitialisation terminée");
     },
 
     validateStartConditions: () => {
-      const state = get();
-      const pendingMethods = useCommonMethodsStore.getState().pendingMethods;
-      const methodConfigs = useMethodConfigStore.getState().methodConfigs;
+      const { capital, timer, limits } = get();
+      const { pendingMethods, methods } = useCommonMethodsStore.getState();
+      const { methodConfigs } = useMethodConfigStore.getState();
       const errors: string[] = [];
 
-      console.log("Validation des conditions de démarrage...");
-
-      if (state.capital.initial < 30) {
-        errors.push("Le capital initial doit être d'au moins 30€");
+      if (capital.current < 30) {
+        errors.push("Le capital de départ doit être d'au moins 30€");
       }
-
-      if (state.capital.current <= 0) {
-        errors.push("Le capital actuel doit être positif");
-      }
-
-      if (state.timer.duration <= 0) {
+      if (timer.duration <= 0) {
         errors.push("Le temps de jeu doit être positif");
       }
-
-      if (state.limits.maxLoss <= 0) {
-        errors.push("La perte maximale doit être positive");
+      if (limits.maxLoss <= 0 || limits.maxLoss > 100) {
+        errors.push("La perte maximale doit être comprise entre 0 et 100 %");
       }
-
-      if (state.limits.targetProfit <= 0) {
+      if (limits.targetProfit <= 0) {
         errors.push("L'objectif de gain doit être positif");
       }
 
-      if (pendingMethods.length === 0) {
+      const selected = methods.filter((m) => pendingMethods.includes(m.id));
+      const unconfigured = selected.filter(
+        (m) => !methodConfigs[m.id]?.isConfigured
+      );
+      if (selected.length === 0) {
         errors.push("Aucune méthode n'a été sélectionnée");
-      } else {
-        const unconfiguredMethods = pendingMethods.filter((methodId) => {
-          const config = methodConfigs[methodId];
-          return !config || !config.isConfigured;
-        });
-
-        if (unconfiguredMethods.length > 0) {
-          const methodNames = unconfiguredMethods.map((methodId) => {
-            const method = useCommonMethodsStore
-              .getState()
-              .methods.find((m) => m.id === methodId);
-            return method ? method.name : methodId;
-          });
-          errors.push(
-            `Les méthodes suivantes ne sont pas configurées : ${methodNames.join(
-              ", "
-            )}`
-          );
-        }
+      } else if (!selected.some((m) => m.ready)) {
+        errors.push(
+          `Pas encore programmé : ${selected.map((m) => m.name).join(", ")}`
+        );
+      } else if (unconfigured.length > 0) {
+        errors.push(
+          `Les méthodes suivantes ne sont pas configurées : ${unconfigured
+            .map((m) => m.name)
+            .join(", ")}`
+        );
       }
 
-      console.log("Erreurs de validation:", errors);
-
       set({ validationErrors: errors });
-
       return errors.length === 0;
     },
 
-    clearValidationErrors: () => {
-      set({ validationErrors: [] });
-    },
+    showError: (message) => set({ validationErrors: [message] }),
+    clearValidationErrors: () => set({ validationErrors: [] }),
+    clearNotice: () => set({ notice: null }),
   })
 );

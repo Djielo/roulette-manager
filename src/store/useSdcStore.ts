@@ -1,13 +1,4 @@
 import { create } from 'zustand';
 
-interface StoreState {
-  // État spécifique à la méthode SDC
-}
-
-interface StoreActions {
-  // Actions spécifiques à la méthode SDC
-}
-
-export const useSdcStore = create<StoreState & StoreActions>(() => ({
-  // Initial state
-}));
+// État et actions de la méthode SDC : à programmer
+export const useSdcStore = create(() => ({}));

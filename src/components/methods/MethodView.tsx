@@ -18,7 +18,13 @@ const MethodView: FC = () => {
   const methodCapital = activeMethod
     ? store.methodCapital[activeMethod.id]
     : null;
-  const globalCapital = store.capital;
+  // Évolution de la méthode en cours (celle de la session est à gauche)
+  const evolution = methodCapital
+    ? methodCapital.current - methodCapital.initial
+    : 0;
+  const evolutionPercentage = methodCapital?.initial
+    ? (evolution / methodCapital.initial) * 100
+    : 0;
 
   // État et ref pour l'animation du capital
   const [capitalChanged, setCapitalChanged] = useState(false);
@@ -100,14 +106,14 @@ const MethodView: FC = () => {
               <div className="text-sm text-roulette-gold/80">Évolution</div>
               <div
                 className={`${
-                  globalCapital?.evolution?.amount >= 0
+                  evolution >= 0
                     ? "text-green-500"
                     : "text-red-500"
                 }`}
               >
-                {globalCapital?.evolution?.amount >= 0 ? "+" : ""}
-                {globalCapital?.evolution?.amount?.toFixed(2) ?? "0.00"}€ (
-                {globalCapital?.evolution?.percentage?.toFixed(1) ?? "0.0"}%)
+                {evolution >= 0 ? "+" : ""}
+                {evolution.toFixed(2)}€ (
+                {evolutionPercentage.toFixed(1)}%)
               </div>
             </div>
           </div>
