@@ -5,6 +5,7 @@ interface NumberFieldProps {
   onChange: (value: number) => void;
   decimal?: boolean; // Accepte les centimes, avec une virgule ou un point
   min?: number; // Limite basse des flèches
+  max?: number; // Limite haute
   step?: number; // Pas des flèches
   disabled?: boolean;
   className?: string;
@@ -16,6 +17,7 @@ const NumberField: FC<NumberFieldProps> = ({
   onChange,
   decimal = false,
   min = 1,
+  max = Infinity,
   step = 1,
   disabled,
   className = "bg-roulette-navy border border-roulette-gold/30 p-1 rounded w-full text-white",
@@ -25,15 +27,17 @@ const NumberField: FC<NumberFieldProps> = ({
 
   const handleChange = (text: string) => {
     if (!(decimal ? /^\d*([.,]\d{0,2})?$/ : /^\d*$/).test(text)) return;
+    const next = parseFloat(text.replace(",", ".")) || 0;
+    if (next > max) return;
     setDraft(text);
-    onChange(parseFloat(text.replace(",", ".")) || 0);
+    onChange(next);
   };
 
   const move = (direction: 1 | -1) => {
     if (direction === -1 && value <= min) return;
     const next = Number((value + direction * step).toFixed(2));
     setDraft(null);
-    onChange(Math.max(min, next));
+    onChange(Math.min(max, Math.max(min, next)));
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {

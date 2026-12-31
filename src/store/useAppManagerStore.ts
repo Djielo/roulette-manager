@@ -211,8 +211,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         if (remaining === 0) get().stopSession("timer");
       }, 1000);
 
-      const { methods, pendingMethods, cyclicMode } =
-        useCommonMethodsStore.getState();
+      const { pendingMethods, cyclicMode } = useCommonMethodsStore.getState();
       saveSetup({
         capital: capital.current,
         duration: timer.duration,
@@ -221,17 +220,6 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         pendingMethods,
         cyclicMode,
       });
-
-      const skipped = methods.filter(
-        (m) => pendingMethods.includes(m.id) && !m.ready
-      );
-      if (skipped.length > 0) {
-        set({
-          notice: `Pas encore programmé, donc passé pendant la session : ${skipped
-            .map((m) => m.name)
-            .join(", ")}`,
-        });
-      }
 
       useMethodManagerStore.getState().startFirstMethod();
     },
@@ -325,11 +313,6 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       );
       if (selected.length === 0) {
         add(SETUP_STEPS.session, "Choisissez au moins une méthode");
-      } else if (!selected.some((m) => m.ready)) {
-        add(
-          SETUP_STEPS.session,
-          `Pas encore programmé : ${selected.map((m) => m.name).join(", ")}`
-        );
       } else if (unconfigured.length > 0) {
         add(
           SETUP_STEPS.session,

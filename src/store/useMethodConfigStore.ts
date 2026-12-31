@@ -1,10 +1,6 @@
 // src/store/useMethodConfigStore.ts
 import { create } from 'zustand';
-
-export interface MethodConfig {
-  betUnit: number;
-  isConfigured: boolean;
-}
+import { MethodConfig } from '../types/methodsTypes';
 
 export interface StoreState {
   methodConfigs: Record<string, MethodConfig>;
@@ -17,6 +13,9 @@ export interface StoreActions {
 
 const DEFAULT_METHOD_CONFIG: MethodConfig = {
   betUnit: 0.2,
+  maxSixains: 3,
+  martingale: 'progressive',
+  risk: 'bas',
   isConfigured: false,
 };
 
@@ -45,7 +44,7 @@ export const useMethodConfigStore = create<StoreState & StoreActions>((set, get)
   },
 
   getMethodConfig: (methodId) => {
-    return get().methodConfigs[methodId] || DEFAULT_METHOD_CONFIG;
+    return { ...DEFAULT_METHOD_CONFIG, ...get().methodConfigs[methodId] };
   },
 }));
 

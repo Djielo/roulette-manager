@@ -32,11 +32,10 @@ export interface StoreActions {
   reset: () => void;
 }
 
-// Passer "ready" à true quand la méthode est programmée
 const DEFAULT_METHODS: Method[] = [
-  { id: "chasse", name: "Chasse aux Numéros", ready: true },
-  { id: "sdc", name: "SDC", ready: false },
-  { id: "sixains", name: "Tiers sur Sixains", ready: false },
+  { id: "chasse", name: "Chasse aux Numéros" },
+  { id: "sdc", name: "SDC" },
+  { id: "sixains", name: "Tiers sur Sixains" },
 ];
 
 const DEFAULT_STATE: StoreState = {

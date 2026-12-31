@@ -1,6 +1,10 @@
 import { FC, useState } from 'react'
 import { useRouletteStore } from '../../store/useRouletteStore'
+import { Martingale, RiskLevel } from '../../types/methodsTypes'
+import Field from '../shared/Field'
 import NumberField from '../shared/NumberField'
+
+const inputStyle = 'bg-roulette-roi text-white text-base p-2 rounded w-full'
 
 interface MethodConfigProps {
   methodId: string
@@ -10,20 +14,22 @@ interface MethodConfigProps {
 
 const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) => {
   const { updateMethodConfig, getMethodConfig, methods, pendingMethods } = useRouletteStore()
-  const [betUnit, setBetUnit] = useState(getMethodConfig(methodId).betUnit)
+  const [config, setConfig] = useState(getMethodConfig(methodId))
+  const edit = (changes: Partial<typeof config>) => setConfig({ ...config, ...changes })
+  const isValid = config.betUnit > 0 && config.maxSixains > 0
 
   // Chevrons : uniquement entre les méthodes cochées
   const index = pendingMethods.indexOf(methodId)
   const canNavigate = index !== -1 && pendingMethods.length > 1
 
-  const save = () => updateMethodConfig(methodId, { betUnit })
+  const save = () => updateMethodConfig(methodId, config)
 
   const renderChevron = (direction: 1 | -1) => {
     const target = pendingMethods[index + direction]
     return (
       <button
         type="button"
-        disabled={!target || betUnit <= 0}
+        disabled={!target || !isValid}
         onClick={() => {
           save()
           onNavigate(target)
@@ -54,18 +60,55 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
           {canNavigate && renderChevron(1)}
         </div>
 
-        <div className="mb-4">
-          <label className="block text-roulette-gold/80 text-sm mb-2">
-            Mise de base (€)
-          </label>
-          <NumberField
-            decimal
-            step={0.1}
-            min={0.1}
-            value={betUnit}
-            onChange={setBetUnit}
-            className="bg-roulette-roi text-white p-2 rounded w-full"
-          />
+        <div className="mb-4 space-y-4">
+          <Field label="Mise de base (€)">
+            <NumberField
+              decimal
+              step={0.1}
+              min={0.1}
+              value={config.betUnit}
+              onChange={(betUnit) => edit({ betUnit })}
+              className={inputStyle}
+            />
+          </Field>
+
+          {methodId === 'sdc' && (
+            <Field label="Sixains joués en même temps (1 à 6)">
+              <NumberField
+                max={6}
+                value={config.maxSixains}
+                onChange={(maxSixains) => edit({ maxSixains })}
+                className={inputStyle}
+              />
+            </Field>
+          )}
+
+          {methodId === 'sixains' && (
+            <>
+              <Field label="Martingale">
+                <select
+                  value={config.martingale}
+                  onChange={(e) => edit({ martingale: e.target.value as Martingale })}
+                  className={inputStyle}
+                >
+                  <option value="progressive">Progressive</option>
+                  <option value="classique">Classique</option>
+                  <option value="dalembert">D'Alembert</option>
+                </select>
+              </Field>
+              <Field label="Niveau de risque">
+                <select
+                  value={config.risk}
+                  onChange={(e) => edit({ risk: e.target.value as RiskLevel })}
+                  className={inputStyle}
+                >
+                  <option value="bas">Bas</option>
+                  <option value="moyen">Moyen</option>
+                  <option value="haut">Haut</option>
+                </select>
+              </Field>
+            </>
+          )}
         </div>
 
         <div className="flex justify-end gap-4">
@@ -74,7 +117,7 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
               save()
               onClose()
             }}
-            disabled={betUnit <= 0}
+            disabled={!isValid}
             className="bg-roulette-green text-white px-4 py-2 rounded disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Sauvegarder

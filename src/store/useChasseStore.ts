@@ -1,6 +1,8 @@
 import { create } from "zustand";
+import { MethodEngine } from "../methods/types";
 import { ChasseMethodState, chasseActions } from "../types/methods/chasse";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
+import { useMethodConfigStore } from "./useMethodConfigStore";
 
 export interface StoreState {
   chasseState: ChasseMethodState;
@@ -63,3 +65,27 @@ export const useChasseStore = create<StoreState & StoreActions>((set) => ({
     });
   },
 }));
+
+export const chasseEngine: MethodEngine = {
+  start: () => useChasseStore.getState().initializeChasse(),
+  getBets: () => {
+    const { phase, selectedNumbers } = useChasseStore.getState().chasseState;
+    if (phase !== "play") return [];
+    const { betUnit } = useMethodConfigStore
+      .getState()
+      .getMethodConfig("chasse");
+    return selectedNumbers.map((value) => ({
+      type: "number",
+      value,
+      amount: betUnit,
+    }));
+  },
+  next: () => {
+    const { chasseState, decrementPlayTours, updateChasseState } =
+      useChasseStore.getState();
+    if (chasseState.phase === "play") decrementPlayTours();
+    else updateChasseState();
+  },
+  isFinished: () =>
+    useChasseStore.getState().chasseState.phase === "finished",
+};

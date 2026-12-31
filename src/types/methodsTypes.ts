@@ -3,12 +3,15 @@ export type MethodType = 'ChasseNumbers' | 'SDC' | 'SixainThirds';
 export interface Method {
   id: string;
   name: string;
-  ready: boolean; // false tant que la méthode n'est pas programmée
 }
+
+export type Martingale = 'progressive' | 'classique' | 'dalembert';
+export type RiskLevel = 'bas' | 'moyen' | 'haut';
 
 export interface MethodConfig {
   betUnit: number;
-  riskLevel?: 'low' | 'medium' | 'high';
-  progressionType?: 'classic' | 'progressive';
-  // Les configurations spécifiques à chaque méthode seront étendues à partir de cette interface
+  maxSixains: number; // SDC : sixains joués en même temps
+  martingale: Martingale; // Tiers sur Sixains
+  risk: RiskLevel; // Tiers sur Sixains
+  isConfigured: boolean;
 }

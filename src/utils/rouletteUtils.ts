@@ -21,3 +21,15 @@ export const formatDuration = (seconds: number): string => {
   const end = two(seconds % 60);
   return hours ? `${hours}:${two(minutes)}:${end}` : `${minutes}:${end}`;
 };
+
+// Arrondi au centime
+export const round = (value: number): number => Number(value.toFixed(2));
+
+// Sixain (1 à 6), douzaine et colonne (1 à 3) ; null pour 0 et 00
+const isZero = (number: number) => number === 0 || number === 37;
+export const getSixain = (number: number) =>
+  isZero(number) ? null : Math.ceil(number / 6);
+export const getDozen = (number: number) =>
+  isZero(number) ? null : Math.ceil(number / 12);
+export const getColumn = (number: number) =>
+  isZero(number) ? null : ((number - 1) % 3) + 1;

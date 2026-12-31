@@ -10,7 +10,7 @@ import type { StoreState as CommonMethodsState, StoreActions as CommonMethodsAct
 import type { StoreState as ChasseState, StoreActions as ChasseActions } from './useChasseStore';
 import type { StoreState as MethodConfigState, StoreActions as MethodConfigActions } from './useMethodConfigStore';
 import type { StoreState as MethodCapitalState, StoreActions as MethodCapitalActions } from './useMethodCapitalStore';
-import type { StoreActions as MethodManagerActions } from './useMethodManagerStore';
+import type { StoreState as MethodManagerState, StoreActions as MethodManagerActions } from './useMethodManagerStore';
 
 type CombinedStore = 
   AppManagerState & AppManagerActions &
@@ -18,7 +18,7 @@ type CombinedStore =
   ChasseState & ChasseActions &
   MethodConfigState & MethodConfigActions &
   MethodCapitalState & MethodCapitalActions &
-  MethodManagerActions;
+  MethodManagerState & MethodManagerActions;
 
 export const useRouletteStore = (): CombinedStore => {
   const appManager = useAppManagerStore();

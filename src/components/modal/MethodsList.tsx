@@ -80,9 +80,6 @@ const MethodsList: FC<MethodsListProps> = ({ onConfigure }) => {
                         className="rounded border-roulette-gold/30"
                       />
                       <span>{method.name}</span>
-                        {!method.ready && (
-                          <span className="text-white/50 text-sm">(bientôt disponible)</span>
-                        )}
                     </label>
 
                     {onConfigure && !sessionLocked && (

@@ -1,14 +1,18 @@
-import { FC, memo, useEffect, useRef, useState } from "react";
+import { FC, useEffect, useRef, useState } from "react";
 import { useRouletteStore } from "../../store/useRouletteStore";
 import type { Method } from "../../types/methodsTypes";
 import WaitCountdown from "../shared/WaitCountdown";
 import RouletteTable from "../roulette/RouletteTable";
 import ChasseMethod from "./ChasseMethod";
 import SDCMethod from "./SDCMethod";
+import SixainsMethod from "./SixainsMethod";
 
-// Mémoriser les composants de méthode pour éviter les rendus inutiles
-const MemoizedChasseMethod = memo(ChasseMethod);
-const MemoizedSDCMethod = memo(SDCMethod);
+// Panneau de chaque méthode
+const PANELS: Record<string, FC> = {
+  chasse: ChasseMethod,
+  sdc: SDCMethod,
+  sixains: SixainsMethod,
+};
 
 const MethodView: FC = () => {
   const store = useRouletteStore();
@@ -49,9 +53,7 @@ const MethodView: FC = () => {
     }
   }, [methodCapital]);
 
-  // Utiliser des variables pour contrôler l'affichage des méthodes
-  const showChasseMethod = activeMethod?.id === "chasse";
-  const showSDCMethod = activeMethod?.id === "sdc";
+  const Panel = activeMethodId ? PANELS[activeMethodId] : WaitCountdown;
 
   return (
     <div className="h-full p-4 court:p-3 flex flex-col">
@@ -66,10 +68,7 @@ const MethodView: FC = () => {
       <div className="flex flex-col-reverse sm:flex-row gap-4 flex-1 min-h-0 pb-2 border-b-2 border-roulette-gold/30">
         {/* Bloc gauche */}
         <div className="flex-1 overflow-y-auto">
-          {/* Zone de la méthode active - utiliser des conditions pour afficher/masquer */}
-          {!activeMethod && <WaitCountdown />}
-          {showChasseMethod && <MemoizedChasseMethod />}
-          {showSDCMethod && <MemoizedSDCMethod />}
+          <Panel />
         </div>
 
         {/* Capitaux à droite */}

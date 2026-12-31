@@ -1,10 +1,8 @@
 // src/store/useMethodCapitalStore.ts
 import { create } from "zustand";
 import { MethodCapital } from "../types/manager";
+import { round } from "../utils/rouletteUtils";
 import { useAppManagerStore } from "./useAppManagerStore";
-
-// Arrondi au centime
-const round = (num: number): number => Number(num.toFixed(2));
 
 export interface StoreState {
   methodCapital: Record<string, MethodCapital>;
@@ -13,7 +11,7 @@ export interface StoreState {
 export interface StoreActions {
   initializeMethodCapital: (methodId: string) => void;
   deductBets: (methodId: string, bets: { amount: number }[]) => boolean;
-  settleBets: (methodId: string, winningBet: number) => void;
+  settleBets: (methodId: string, winnings: number) => void;
   refundBets: (methodId: string) => void;
   reset: () => void;
 }
@@ -55,10 +53,10 @@ export const useMethodCapitalStore = create<StoreState & StoreActions>(
         return true;
       },
 
-      // Un numéro plein gagnant rapporte 35 fois la mise, plus la mise rendue
-      settleBets: (methodId, winningBet) => {
+      // Le numéro est sorti : les gains, mises gagnantes comprises, sont versés
+      settleBets: (methodId, winnings) => {
         const capital = get().methodCapital[methodId];
-        if (capital) update(methodId, capital.current + winningBet * 36, 0);
+        if (capital) update(methodId, capital.current + winnings, 0);
       },
 
       refundBets: (methodId) => {

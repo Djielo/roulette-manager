@@ -5,18 +5,7 @@ import { formatRouletteNumber, isRed } from "../../utils/rouletteUtils";
 import BetsOverlay from "./BetsOverlay";
 
 const RouletteTable: FC = () => {
-  const { chasseState, getMethodConfig, isPlaying, activeMethodId, addSpin } =
-    useRouletteStore();
-
-  // Mises posées sur le tapis pour le prochain numéro
-  const bets =
-    isPlaying && activeMethodId === "chasse" && chasseState.phase === "play"
-      ? chasseState.selectedNumbers.map((number) => ({
-          type: "number" as const,
-          value: number,
-          amount: getMethodConfig("chasse").betUnit,
-        }))
-      : [];
+  const { bets, addSpin } = useRouletteStore();
 
   const renderNumber = (number: number) => (
     <div

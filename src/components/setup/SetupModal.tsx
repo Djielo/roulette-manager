@@ -1,4 +1,4 @@
-import { FC, FormEvent, ReactNode, useState } from "react";
+import { FC, FormEvent, useState } from "react";
 import { useWaitSeconds } from "../../hooks/useWaitSeconds";
 import { SETUP_STEPS } from "../../store/useAppManagerStore";
 import { useRouletteStore } from "../../store/useRouletteStore";
@@ -6,6 +6,7 @@ import { useSettingsStore } from "../../store/useSettingsStore";
 import { loadSetup } from "../../utils/savedSetup";
 import CyclicMode from "../modal/CyclicMode";
 import MethodsList from "../modal/MethodsList";
+import Field from "../shared/Field";
 import NumberField from "../shared/NumberField";
 import WaitCountdown from "../shared/WaitCountdown";
 
@@ -15,16 +16,6 @@ const TITLES: Record<number, string> = {
   [SETUP_STEPS.settings]: "Paramètres",
   [SETUP_STEPS.ready]: "Tout est prêt",
 };
-
-const Field: FC<{ label: string; children: ReactNode }> = ({
-  label,
-  children,
-}) => (
-  <label className="flex flex-col justify-end text-roulette-gold/80 text-sm">
-    <span className="mb-2">{label}</span>
-    {children}
-  </label>
-);
 
 const inputStyle = "bg-roulette-roi text-white text-base p-2 rounded w-full";
 const formatNumber = (value: number) => String(value).replace(".", ",");
@@ -79,7 +70,7 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
     ["Objectif gain", `${formatNumber(store.limits.targetProfit)}%`],
     ...selected.map((m) => [
       m.name,
-      m.ready ? `mise ${formatNumber(store.getMethodConfig(m.id).betUnit)}€` : "bientôt disponible",
+      `mise ${formatNumber(store.getMethodConfig(m.id).betUnit)}€`,
     ]),
     ["Mode cyclique", store.cyclicMode ? "oui" : "non"],
     ["Attente entre deux sessions", `${waitMinutes} min`],

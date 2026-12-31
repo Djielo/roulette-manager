@@ -10,13 +10,13 @@ const BetMarker: FC<BetMarkerProps> = ({ amount, type = "default" }) => {
   const getStyles = (type: string) => {
     switch (type) {
       case "sixain":
-        return "w-8 h-8 rounded-full bg-roulette-sixain";
+        return "min-w-[clamp(1.35rem,5.5cqw,3rem)] px-1 h-[clamp(0.6rem,3.2cqw,1.75rem)] leading-none rounded-full bg-roulette-sixain";
       case "carre":
         return "w-8 h-8 rounded-full bg-roulette-carre";
       case "transversale":
         return "w-8 h-8 rounded-full bg-roulette-transversale";
       default:
-        return "w-[clamp(1.35rem,5.5cqw,3rem)] h-[clamp(0.6rem,3.2cqw,1.75rem)] leading-none rounded-full bg-yellow-300"; // Ovale jaune plus large pour les mises sur numéros
+        return "min-w-[clamp(1.35rem,5.5cqw,3rem)] px-1 h-[clamp(0.6rem,3.2cqw,1.75rem)] leading-none rounded-full bg-yellow-300"; // Ovale jaune plus large pour les mises sur numéros
     }
   };
 

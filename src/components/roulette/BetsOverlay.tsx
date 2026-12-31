@@ -1,142 +1,68 @@
 import { FC } from "react";
 import BetMarker from "./BetMaker";
+import type { Bet as MethodBet } from "../../methods/types";
+import { round } from "../../utils/rouletteUtils";
 import {
-  BetType,
   CarreValueHight,
   CarreValueLow,
-  ColumnValue,
-  SimpleValue,
-  SixainValue,
   TransversaleValue,
 } from "./betPositions";
 
-interface Bet {
-  type: BetType;
-  value:
-    | number
-    | SimpleValue
-    | ColumnValue
-    | SixainValue
-    | CarreValueHight
-    | CarreValueLow
-    | TransversaleValue;
-  amount: number;
-}
+type Bet =
+  | MethodBet
+  | { type: "simple"; value: string; amount: number }
+  | { type: "carre"; value: CarreValueHight | CarreValueLow; amount: number }
+  | { type: "transversale"; value: TransversaleValue; amount: number };
+
+// Un seul jeton par case : on additionne les mises posées au même endroit
+const merge = (bets: Bet[]): Bet[] => {
+  const merged = new Map<string, Bet>();
+  bets.forEach((bet) => {
+    const key = `${bet.type}-${bet.value}`;
+    const amount = round((merged.get(key)?.amount ?? 0) + bet.amount);
+    merged.set(key, { ...bet, amount });
+  });
+  return [...merged.values()];
+};
 
 interface BetsOverlayProps {
   bets: Bet[];
 }
 
-const BetsOverlay: FC<BetsOverlayProps> = ({ bets }) => {
+const BetsOverlay: FC<BetsOverlayProps> = ({ bets: allBets }) => {
+  const bets = merge(allBets);
+
+  // Case du tapis, avec son jeton posé sur le bord du haut
+  const renderCell = (type: Bet["type"], value: number | string) => {
+    const bet = bets.find((b) => b.type === type && b.value === value);
+    return (
+      <div key={value} className="w-full h-full relative">
+        {bet && (
+          <div
+            className="absolute inset-0 flex items-start justify-center"
+            style={{ top: "calc(-5px - 0.6cqw)" }}
+          >
+            <BetMarker amount={bet.amount} />
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="grid grid-cols-14 grid-rows-5 gap-tapis h-full">
-      <div className="row-span-3 grid grid-rows-2 gap-tapis">
-        {/* 0 et 00 */}
-        <div className="w-full h-full relative">
-          {bets.find((b) => b.type === "number" && b.value === 0) && (
-            <div
-              className="absolute inset-0 flex items-start justify-center"
-              style={{ top: "calc(-5px - 0.6cqw)" }}
-            >
-              <BetMarker
-                amount={
-                  bets.find((b) => b.type === "number" && b.value === 0)!.amount
-                }
-              />
-            </div>
-          )}
-        </div>
-        <div className="w-full h-full relative">
-          {bets.find((b) => b.type === "number" && b.value === 37) && (
-            <div
-              className="absolute inset-0 flex items-start justify-center"
-              style={{ top: "calc(-5px - 0.6cqw)" }}
-            >
-              <BetMarker
-                amount={
-                  bets.find((b) => b.type === "number" && b.value === 37)!
-                    .amount
-                }
-              />
-            </div>
-          )}
-        </div>
+      <div className="row-span-3 row-start-1 grid grid-rows-2 gap-tapis">
+        {[0, 37].map((num) => renderCell("number", num))}
       </div>
 
-      <div className="col-span-12 row-span-3 grid grid-rows-3 gap-tapis">
-        <div className="grid grid-cols-12 gap-tapis">
-          {[3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36].map((num) => (
-            <div key={num} className="w-full h-full relative">
-              {bets.find((b) => b.type === "number" && b.value === num) && (
-                <div
-                  className="absolute inset-0 flex items-start justify-center"
-                  style={{ top: "calc(-5px - 0.6cqw)" }}
-                >
-                  <BetMarker
-                    amount={
-                      bets.find((b) => b.type === "number" && b.value === num)!
-                        .amount
-                    }
-                  />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-12 gap-tapis">
-          {[2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35].map((num) => (
-            <div key={num} className="w-full h-full relative">
-              {bets.find((b) => b.type === "number" && b.value === num) && (
-                <div
-                  className="absolute inset-0 flex items-start justify-center"
-                  style={{ top: "calc(-5px - 0.6cqw)" }}
-                >
-                  <BetMarker
-                    amount={
-                      bets.find((b) => b.type === "number" && b.value === num)!
-                        .amount
-                    }
-                  />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-12 gap-tapis">
-          {[1, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34].map((num) => (
-            <div key={num} className="w-full h-full relative">
-              {bets.find((b) => b.type === "number" && b.value === num) && (
-                <div
-                  className="absolute inset-0 flex items-start justify-center"
-                  style={{ top: "calc(-5px - 0.6cqw)" }}
-                >
-                  <BetMarker
-                    amount={
-                      bets.find((b) => b.type === "number" && b.value === num)!
-                        .amount
-                    }
-                  />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* Sixains */}
-        {bets
-          .filter((bet) => bet.type === "sixain")
-          .map((bet) => (
-            <div
-              key={bet.value}
-              className="absolute"
-              style={{
-                left: getSixainPosition(bet.value as SixainValue),
-                top: "58%",
-              }}
-            >
-              <BetMarker amount={bet.amount} type="sixain" />
-            </div>
-          ))}
+      <div className="col-span-12 col-start-2 row-start-1 row-span-3 grid grid-rows-3 gap-tapis">
+        {[3, 2, 1].map((first) => (
+          <div key={first} className="grid grid-cols-12 gap-tapis">
+            {Array.from({ length: 12 }, (_, i) =>
+              renderCell("number", first + i * 3)
+            )}
+          </div>
+        ))}
 
         {/* Carrés niveau haut (1-2-4-5, 4-5-7-8, etc.) */}
         {bets
@@ -187,87 +113,39 @@ const BetsOverlay: FC<BetsOverlayProps> = ({ bets }) => {
           ))}
       </div>
 
-      <div className="row-span-3 col-start-14 grid grid-rows-3 gap-tapis">
-        <div className="w-full h-full relative">
-          {bets.find((b) => b.type === "column" && b.value === "C3") && (
-            <BetMarker
-              amount={
-                bets.find((b) => b.type === "column" && b.value === "C3")!
-                  .amount
-              }
-            />
-          )}
-        </div>
-        <div className="w-full h-full relative">
-          {bets.find((b) => b.type === "column" && b.value === "C2") && (
-            <BetMarker
-              amount={
-                bets.find((b) => b.type === "column" && b.value === "C2")!
-                  .amount
-              }
-            />
-          )}
-        </div>
-        <div className="w-full h-full relative">
-          {bets.find((b) => b.type === "column" && b.value === "C1") && (
-            <BetMarker
-              amount={
-                bets.find((b) => b.type === "column" && b.value === "C1")!
-                  .amount
-              }
-            />
-          )}
-        </div>
+      {/* Sixains : à cheval sur les deux rangées, au bord du tapis */}
+      <div className="col-span-12 col-start-2 row-start-3 grid grid-cols-6 gap-tapis">
+        {[1, 2, 3, 4, 5, 6].map((sixain) => {
+          const bet = bets.find(
+            (b) => b.type === "sixain" && b.value === sixain
+          );
+          return (
+            <div key={sixain} className="relative">
+              {bet && (
+                <div className="absolute left-1/2 bottom-0 -translate-x-1/2 translate-y-1/2">
+                  <BetMarker amount={bet.amount} type="sixain" />
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      <div className="row-span-2 row-start-4" />
+      <div className="row-span-3 col-start-14 row-start-1 grid grid-rows-3 gap-tapis">
+        {[3, 2, 1].map((column) => renderCell("column", column))}
+      </div>
 
       <div className="col-span-12 col-start-2 row-start-4 grid grid-cols-3 gap-tapis">
-        {[1, 2, 3].map((dozen) => (
-          <div key={dozen} className="w-full h-full relative">
-            {bets.find((b) => b.type === "dozen" && b.value === dozen) && (
-              <BetMarker
-                amount={
-                  bets.find((b) => b.type === "dozen" && b.value === dozen)!
-                    .amount
-                }
-              />
-            )}
-          </div>
-        ))}
+        {[1, 2, 3].map((dozen) => renderCell("dozen", dozen))}
       </div>
 
       <div className="col-span-12 col-start-2 row-start-5 grid grid-cols-6 gap-tapis">
-        {["1-18", "PAIR", "ROUGE", "NOIR", "IMPAIR", "19-36"].map((value) => (
-          <div key={value} className="w-full h-full relative">
-            {bets.find((b) => b.type === "simple" && b.value === value) && (
-              <BetMarker
-                amount={
-                  bets.find((b) => b.type === "simple" && b.value === value)!
-                    .amount
-                }
-              />
-            )}
-          </div>
-        ))}
+        {["1-18", "PAIR", "ROUGE", "NOIR", "IMPAIR", "19-36"].map((value) =>
+          renderCell("simple", value)
+        )}
       </div>
-
-      <div className="row-span-2 col-start-14 row-start-4" />
     </div>
   );
-};
-
-// Helper pour la position des sixains
-const getSixainPosition = (value: SixainValue): string => {
-  const positions_sixains: Record<SixainValue, string> = {
-    "1-4": "12%", // 1/12
-    "7-10": "27.33%", // 4/12
-    "13-16": "42.66%", // 7/12
-    "19-22": "57.3%", // 10/12
-    "25-28": "72.5%", // 13/12
-    "31-34": "87.8%", // 16/12
-  };
-  return positions_sixains[value];
 };
 
 // Helper pour la position des carrés haut
