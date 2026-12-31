@@ -4,6 +4,7 @@ import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodCapitalStore } from "./useMethodCapitalStore";
 import { useMethodConfigStore } from "./useMethodConfigStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
+import { useSettingsStore } from "./useSettingsStore";
 
 export interface Capital {
   initial: number; // Capital au début de la session
@@ -79,6 +80,14 @@ const DEFAULT_SESSION: SessionState = {
   lastSessionEndTime: null,
 };
 
+// Heure de fin gardée dans le navigateur : recharger la page n'annule pas l'attente
+const END_TIME_KEY = "lastSessionEndTime";
+const saveEndTime = () => {
+  const now = Date.now();
+  localStorage.setItem(END_TIME_KEY, String(now));
+  return now;
+};
+
 const STOP_MESSAGES: Record<StopReason, string> = {
   timer: "Session terminée : le temps est écoulé.",
   maxLoss: "Session terminée : la perte maximale est atteinte.",
@@ -95,7 +104,10 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     capital: DEFAULT_CAPITAL,
     timer: DEFAULT_TIMER,
     limits: DEFAULT_LIMITS,
-    session: DEFAULT_SESSION,
+    session: {
+      ...DEFAULT_SESSION,
+      lastSessionEndTime: Number(localStorage.getItem(END_TIME_KEY)) || null,
+    },
     sessionLocked: false,
     isPlaying: false,
     validationErrors: [],
@@ -135,17 +147,16 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       const { sessionLocked, session, capital, timer } = get();
       if (sessionLocked) return;
 
-      // Délai de sécurité entre deux sessions, uniquement en production
-      if (import.meta.env.PROD && session.lastSessionEndTime) {
+      // Délai de sécurité entre deux sessions, réglable dans les paramètres
+      const { waitMinutes } = useSettingsStore.getState();
+      if (session.lastSessionEndTime) {
         const minutes = (Date.now() - session.lastSessionEndTime) / 60000;
-        if (minutes < 60) {
-          set({
-            validationErrors: [
-              `Vous devez attendre encore ${Math.ceil(
-                60 - minutes
-              )} minutes avant de pouvoir démarrer une nouvelle session`,
-            ],
-          });
+        if (minutes < waitMinutes) {
+          get().showError(
+            `Vous devez attendre encore ${Math.ceil(
+              waitMinutes - minutes
+            )} min avant de pouvoir démarrer une nouvelle session`
+          );
           return;
         }
       }
@@ -168,6 +179,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       timerId = setInterval(() => {
         const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
         set((state) => ({ timer: { ...state.timer, remaining } }));
+        saveEndTime();
         if (remaining === 0) get().stopSession("timer");
       }, 1000);
 
@@ -204,7 +216,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         session: {
           isActive: false,
           stoppedBy: reason,
-          lastSessionEndTime: Date.now(),
+          lastSessionEndTime: saveEndTime(),
         },
       });
     },
@@ -235,7 +247,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         session: {
           ...DEFAULT_SESSION,
           lastSessionEndTime: session.isActive
-            ? Date.now()
+            ? saveEndTime()
             : session.lastSessionEndTime,
         },
         sessionLocked: false,

@@ -4,6 +4,7 @@ interface NumberFieldProps {
   value: number;
   onChange: (value: number) => void;
   decimal?: boolean; // Accepte les centimes, avec une virgule ou un point
+  min?: number;
   disabled?: boolean;
   className?: string;
 }
@@ -13,6 +14,7 @@ const NumberField: FC<NumberFieldProps> = ({
   value,
   onChange,
   decimal = false,
+  min = 1,
   disabled,
   className = "bg-roulette-navy border border-roulette-gold/30 p-1 rounded w-full text-white",
 }) => {
@@ -28,7 +30,7 @@ const NumberField: FC<NumberFieldProps> = ({
     <input
       type={decimal ? "text" : "number"}
       inputMode={decimal ? "decimal" : "numeric"}
-      min={decimal ? undefined : 1}
+      min={decimal ? undefined : min}
       disabled={disabled}
       value={draft ?? String(value).replace(".", decimal ? "," : ".")}
       onChange={(e) => handleChange(e.target.value)}
