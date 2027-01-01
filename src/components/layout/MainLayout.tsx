@@ -15,7 +15,7 @@ const MainLayout: FC<MainLayoutProps> = ({ children }) => {
     <div className="min-h-screen large:h-screen flex flex-col bg-roulette-navy">
       <Alert />
       <header className="border-b border-roulette-gold/30">
-        <div className="flex items-center justify-between gap-3 py-4 court:py-2 px-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-4 court:py-2 px-4">
           <h1 className="text-2xl font-bold text-roulette-gold">Gestionnaire de Méthodes Roulette</h1>
           <div className="flex items-center gap-4">
             <TableChoice />

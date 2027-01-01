@@ -2,7 +2,7 @@ import { FC, FormEvent, useState } from "react";
 import { useWaitSeconds } from "../../hooks/useWaitSeconds";
 import { SETUP_STEPS } from "../../store/useAppManagerStore";
 import { useRouletteStore } from "../../store/useRouletteStore";
-import { useSettingsStore } from "../../store/useSettingsStore";
+import { getTableName, useSettingsStore } from "../../store/useSettingsStore";
 import MethodsList from "../modal/MethodsList";
 import PlayMode from "../modal/PlayMode";
 import TableChoice from "../roulette/TableChoice";
@@ -75,7 +75,7 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
     store.semiAuto
       ? ["Semi-automatique", `${store.maxRunning} en même temps au maximum`]
       : ["Mode cyclique", store.cyclicMode ? "oui" : "non"],
-    ["Table", doubleZero ? "0 et 00" : "0"],
+    ["Table", getTableName(doubleZero)],
     ["Attente entre deux sessions", `${waitMinutes} min`],
   ];
 

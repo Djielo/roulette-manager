@@ -21,6 +21,10 @@ export const useSettingsStore = create<SettingsStore>()(
   )
 );
 
+// Nom du type de table
+export const getTableName = (doubleZero: boolean) =>
+  doubleZero ? "Américaine" : "Européenne";
+
 // Zéros présents sur la table (37 = 00)
 export const getZeros = (doubleZero: boolean): number[] =>
   doubleZero ? [0, 37] : [0];
