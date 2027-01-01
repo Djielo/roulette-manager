@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { Bet, MethodEngine } from "../methods/types";
+import { getNeighbors } from "../utils/rouletteUtils";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodConfigStore } from "./useMethodConfigStore";
 
@@ -45,12 +46,6 @@ const GRIDS: Record<number, number[][]> = {
   ],
 };
 
-// Roue européenne : la seule table de la méthode
-const WHEEL = [
-  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24,
-  16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
-];
-
 const NEW_SCAN: Scan = { barred: [], skipNext: false };
 const NEW_GAME = { playing: [], tours: 0, balance: 0 };
 
@@ -66,12 +61,8 @@ const getConfig = () =>
 export const getYantraGrid = () => GRIDS[getConfig().yantraGrid];
 
 // Le numéro, ses deux voisins sur la roue, et leurs compléments à 37
-const getBarred = (number: number): number[] => {
-  const index = WHEEL.indexOf(number);
-  return [index - 1, index, index + 1]
-    .map((i) => WHEEL[(i + WHEEL.length) % WHEEL.length])
-    .flatMap((n) => [n, 37 - n]);
-};
+const getBarred = (number: number): number[] =>
+  getNeighbors(number, 1).flatMap((n) => [n, 37 - n]);
 
 // Un numéro sort : la grille avance, et donne les numéros trouvés
 const scan = (state: Scan, number: number): Scan & { found: number[] } => {

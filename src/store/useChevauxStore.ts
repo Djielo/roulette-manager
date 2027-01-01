@@ -4,7 +4,7 @@ import { MULTIPLIERS } from "../methods/progressions";
 import { Bet, MethodEngine } from "../methods/types";
 import { getCheval, round } from "../utils/rouletteUtils";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
-import { useMethodConfigStore } from "./useMethodConfigStore";
+import { getMinGain, useMethodConfigStore } from "./useMethodConfigStore";
 
 // Chaque numéro sorti ajoute son cheval, jusqu'à ce que l'un d'eux se répète
 interface ChevauxStore {
@@ -15,9 +15,7 @@ interface ChevauxStore {
 }
 
 export const MAX_CHEVAUX = 5;
-// Fin de la partie, en nombre de mises de base
-const TARGET = 20;
-const MAX_LOSS = 200;
+const MAX_LOSS = 200; // Arrêt de la partie, en nombre de mises de base
 
 const DEFAULT_STATE: ChevauxStore = {
   chevaux: [],
@@ -99,7 +97,7 @@ export const chevauxEngine: MethodEngine = {
       useChevauxStore.setState({ chevaux: [...chevaux, ...drawn], balance });
     }
   },
-  getTarget: () => round(TARGET * getConfig().betUnit),
+  getTarget: () => getMinGain("chevaux"),
   isFinished: () =>
     useChevauxStore.getState().balance <= -MAX_LOSS * getConfig().betUnit,
 };

@@ -8,6 +8,7 @@ import {
   useRobyStore,
 } from "../../store/useRobyStore";
 import { useRouletteStore } from "../../store/useRouletteStore";
+import BetGroups from "./BetGroups";
 import PanelHeader from "./PanelHeader";
 import { PanelProps } from "./types";
 import { formatEuros } from "../../utils/rouletteUtils";
@@ -25,49 +26,34 @@ const RobyMethod: FC<PanelProps> = ({ compact }) => {
     {
       label: `Pleins, ${formatEuros(betUnit)} chacun`,
       chips: getNumbers().map(({ number, tour }) => ({
-        number,
+        title: `n°${number}`,
         detail: `${tour}/${ROBY_TOURS}`,
       })),
     },
     {
       label: "Douzaines et colonnes des numéros pas sortis",
       chips: getRecoveries().map(({ number, bets }) => ({
-        number,
+        title: `n°${number}`,
         detail: bets
           .map((bet) => `${getPlace(bet)} à ${formatEuros(bet.amount)}`)
           .join(", "),
       })),
     },
-  ].filter(({ chips }) => chips.length > 0);
+  ];
+  const isPlaying = groups.some(({ chips }) => chips.length > 0);
 
   return (
     <div className={compact ? "" : "p-4 court:p-1"}>
       <PanelHeader
         compact={compact}
-        phase={groups.length > 0 ? "Jeu" : "Observation"}
+        phase={isPlaying ? "Jeu" : "Observation"}
       >
-        {groups.length > 0
+        {isPlaying
           ? `Chaque numéro se joue ${ROBY_TOURS} tours en plein`
           : "On attend qu'un numéro atteigne son écart"}
       </PanelHeader>
 
-      <div className="space-y-2 court:space-y-1 text-sm">
-        {groups.map(({ label, chips }) => (
-          <div key={label}>
-            <div className="text-white/70">{label}</div>
-            <div className="flex flex-wrap gap-1">
-              {chips.map(({ number, detail }) => (
-                <div
-                  key={number}
-                  className="px-2 py-0.5 rounded border border-green-400 bg-green-900/40 text-white"
-                >
-                  <span className="font-bold">n°{number} :</span> {detail}
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      <BetGroups groups={groups} />
     </div>
   );
 };

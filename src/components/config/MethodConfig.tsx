@@ -1,6 +1,6 @@
 import { FC, useState } from 'react'
 import { useRouletteStore } from '../../store/useRouletteStore'
-import { Martingale, RiskLevel, RobyGap, RobyRecovery, YantraBets } from '../../types/methodsTypes'
+import { Martingale, OnebotGames, RiskLevel, RobyGap, RobyRecovery, YantraBets } from '../../types/methodsTypes'
 import Field from '../shared/Field'
 import NumberField from '../shared/NumberField'
 import { formatEuros } from '../../utils/rouletteUtils'
@@ -29,20 +29,6 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
   const canNavigate = index !== -1 && pendingMethods.length > 1
 
   const save = () => updateMethodConfig(methodId, config)
-
-  const renderMinGain = () => (
-    <Field
-      label={`Gain minimum voulu, en pièces (${formatEuros(
-        config.minGain * config.betUnit
-      )})`}
-    >
-      <NumberField
-        value={config.minGain}
-        onChange={(minGain) => edit({ minGain })}
-        className={inputStyle}
-      />
-    </Field>
-  )
 
   const renderChevron = (direction: 1 | -1) => {
     const target = pendingMethods[index + direction]
@@ -94,6 +80,21 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
             />
           </Field>
 
+          {/* Chasse et Yantra s'arrêtent après un nombre de tours fixe */}
+          {!['chasse', 'yantra'].includes(methodId) && (
+            <Field
+              label={`Gain minimum par partie, en pièces (${formatEuros(
+                config.minGain * config.betUnit
+              )})`}
+            >
+              <NumberField
+                value={config.minGain}
+                onChange={(minGain) => edit({ minGain })}
+                className={inputStyle}
+              />
+            </Field>
+          )}
+
           {methodId === 'sdc' && (
             <Field label="Sixains joués en même temps (1 à 6)">
               <NumberField
@@ -131,7 +132,6 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
                   <option value="none">Ne pas les jouer</option>
                 </select>
               </Field>
-              {renderMinGain()}
               <p className="text-white/70 text-sm">
                 L'écart : les tours entre deux sorties d'un même numéro, dans la
                 session.
@@ -139,6 +139,61 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
                   " Douzaine et colonne ont chacune leur mise : +1 pièce si elle perd, −1 si elle gagne."}
                 {config.robyRecovery === 'profit' &&
                   " On continue jusqu'à rembourser les pertes du numéro : les mises peuvent devenir très grosses."}
+              </p>
+            </>
+          )}
+
+          {methodId === 'onebot' && (
+            <>
+              <Field label="Ce qu'on joue">
+                <select
+                  value={config.onebotGames}
+                  onChange={(e) =>
+                    edit({ onebotGames: e.target.value as OnebotGames })
+                  }
+                  className={inputStyle}
+                >
+                  <option value="both">Les deux jeux ensemble</option>
+                  <option value="numbers">Le numéro et ses 4 voisins</option>
+                  <option value="stakes">Rouge, Impair, douzaine 2, colonne 2</option>
+                </select>
+              </Field>
+              {config.onebotGames !== 'stakes' && (
+                <Field label="Numéro et voisins : durée de jeu">
+                  <select
+                    value={config.isOnebotToProfit ? 'profit' : 'tours'}
+                    onChange={(e) =>
+                      edit({ isOnebotToProfit: e.target.value === 'profit' })
+                    }
+                    className={inputStyle}
+                  >
+                    <option value="tours">7 tours maximum</option>
+                    <option value="profit">Jusqu'au bénéfice</option>
+                  </select>
+                </Field>
+              )}
+              <Field label="Montée des mises">
+                <select
+                  value={config.isGainBased ? config.risk : 'file'}
+                  onChange={({ target: { value } }) =>
+                    edit(
+                      value === 'file'
+                        ? { isGainBased: false }
+                        : { isGainBased: true, risk: value as RiskLevel }
+                    )
+                  }
+                  className={inputStyle}
+                >
+                  <option value="bas">Selon le gain voulu, risque bas</option>
+                  <option value="moyen">Selon le gain voulu, risque moyen</option>
+                  <option value="haut">Selon le gain voulu, risque haut</option>
+                  <option value="file">Celle du fichier</option>
+                </select>
+              </Field>
+              <p className="text-white/70 text-sm">
+                {config.isGainBased
+                  ? "Les mises montent quand on s'éloigne du gain voulu, et baissent quand on s'en rapproche."
+                  : "Numéros : toujours 1 pièce. Rouge, Impair, douzaine et colonne : +1 pièce sur ce qui gagne, retour à 1 une fois les pertes remboursées."}
               </p>
             </>
           )}
@@ -155,13 +210,10 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
                   <option value="gain">Selon le gain minimum voulu</option>
                 </select>
               </Field>
-              {config.isGainBased && (
-                renderMinGain()
-              )}
               <p className="text-white/70 text-sm">
                 {config.isGainBased
                   ? "On mise juste assez pour que le prochain gain rembourse toutes les pertes de la partie et laisse au moins ce gain. Si rien ne sort pendant longtemps, les mises deviennent très grosses."
-                  : "On mise 1 pièce sur chaque numéro, puis 2, puis 3… : une de plus à chaque tour perdu. Dès qu'un numéro joué sort, on revient à 1 pièce, même si les pertes ne sont pas toutes remboursées."}
+                  : "On mise 1 pièce sur chaque numéro, puis 2, puis 3… : une de plus à chaque tour perdu. Dès qu'un numéro joué sort, on revient à 1 pièce, même si les pertes ne sont pas toutes remboursées. La partie s'arrête au gain minimum."}
               </p>
             </>
           )}

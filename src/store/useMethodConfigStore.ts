@@ -1,6 +1,7 @@
 // src/store/useMethodConfigStore.ts
 import { create } from 'zustand';
 import { MethodConfig } from '../types/methodsTypes';
+import { round } from '../utils/rouletteUtils';
 
 export interface StoreState {
   methodConfigs: Record<string, MethodConfig>;
@@ -12,7 +13,7 @@ export interface StoreActions {
 }
 
 const DEFAULT_METHOD_CONFIG: MethodConfig = {
-  betUnit: 0.2,
+  betUnit: 0.1,
   maxSixains: 3,
   martingale: 'progressive',
   risk: 'bas',
@@ -24,16 +25,29 @@ const DEFAULT_METHOD_CONFIG: MethodConfig = {
   minGain: 10,
   robyGap: 'moyen',
   robyRecovery: 'profit',
+  onebotGames: 'both',
+  isOnebotToProfit: false,
   isConfigured: false,
 };
+
+// Ce qui change par rapport à ces réglages pour une méthode
+const DEFAULTS_BY_METHOD: Record<string, Partial<MethodConfig>> = {
+  chevaux: { minGain: 20 },
+  booster: { minGain: 30 },
+  onebot: { isGainBased: true, risk: 'moyen' },
+};
+
+const getDefaultConfig = (methodId: string): MethodConfig => ({
+  ...DEFAULT_METHOD_CONFIG,
+  ...DEFAULTS_BY_METHOD[methodId],
+});
 
 export const useMethodConfigStore = create<StoreState & StoreActions>((set, get) => ({
   methodConfigs: {},
 
   updateMethodConfig: (methodId, config) => {
-    const currentConfig = get().methodConfigs[methodId] || DEFAULT_METHOD_CONFIG;
     const newConfig = {
-      ...currentConfig,
+      ...get().getMethodConfig(methodId),
       ...config,
       isConfigured: true,
     };
@@ -52,14 +66,28 @@ export const useMethodConfigStore = create<StoreState & StoreActions>((set, get)
   },
 
   getMethodConfig: (methodId) => {
-    return { ...DEFAULT_METHOD_CONFIG, ...get().methodConfigs[methodId] };
+    return { ...getDefaultConfig(methodId), ...get().methodConfigs[methodId] };
   },
 }));
+
+// Gain minimum d'une partie, en euros
+export const getMinGain = (methodId: string): number => {
+  const { minGain, betUnit } = useMethodConfigStore
+    .getState()
+    .getMethodConfig(methodId);
+  return round(minGain * betUnit);
+};
 
 // Au démarrage, charger les configs depuis localStorage
 const savedConfigs = localStorage.getItem('methodConfigs');
 if (savedConfigs) {
-  useMethodConfigStore.setState({
-    methodConfigs: JSON.parse(savedConfigs),
+  const methodConfigs: Record<string, MethodConfig> = JSON.parse(savedConfigs);
+  // Enregistrées avant que leur gain minimum soit réglable : valeur d'origine
+  ['chevaux', 'booster'].forEach((id) => {
+    const config = methodConfigs[id];
+    if (config && !config.onebotGames) {
+      config.minGain = getDefaultConfig(id).minGain;
+    }
   });
+  useMethodConfigStore.setState({ methodConfigs });
 }

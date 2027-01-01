@@ -13,6 +13,20 @@ const RED_NUMBERS = [
 
 export const isRed = (number: number): boolean => RED_NUMBERS.includes(number);
 
+// Ordre des numéros sur la roue européenne
+const WHEEL = [
+  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24,
+  16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
+];
+
+// Le numéro et ses voisins sur la roue, count de chaque côté
+export const getNeighbors = (number: number, count: number): number[] =>
+  Array.from(
+    { length: count * 2 + 1 },
+    (_, i) =>
+      WHEEL[(WHEEL.indexOf(number) - count + i + WHEEL.length) % WHEEL.length]
+  );
+
 // Durée affichée en min:s, ou h:min:s au-delà d'une heure
 export const formatDuration = (seconds: number): string => {
   const two = (value: number) => String(value).padStart(2, "0");

@@ -4,7 +4,7 @@ import { Bet, MethodEngine } from "../methods/types";
 import { getColumn, getDozen, round } from "../utils/rouletteUtils";
 import { RobyGap } from "../types/methodsTypes";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
-import { useMethodConfigStore } from "./useMethodConfigStore";
+import { getMinGain, useMethodConfigStore } from "./useMethodConfigStore";
 
 // Un numéro se joue en plein quand son absence atteint son écart habituel. S'il
 // ne sort pas, on joue sa douzaine et sa colonne pour rembourser ses pertes.
@@ -152,7 +152,7 @@ export const robyEngine: MethodEngine = {
   getMaxBets: () =>
     MAX_NUMBERS[getConfig().robyGap] +
     (getConfig().robyRecovery === "none" ? 0 : 6),
-  getTarget: () => round(getConfig().minGain * getConfig().betUnit),
+  getTarget: () => getMinGain("roby"),
   start: () => useRobyStore.setState({ tracks: {} }),
   // Numéro noté sans avoir misé : les pertes et les mises ne changent pas
   observe: () => startRecoveries(getTracks(), getHistory().slice(-1)[0]),

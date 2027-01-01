@@ -3,7 +3,7 @@ import { MULTIPLIERS } from "../methods/progressions";
 import { MethodEngine } from "../methods/types";
 import { getSixain, round } from "../utils/rouletteUtils";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
-import { useMethodConfigStore } from "./useMethodConfigStore";
+import { getMinGain, useMethodConfigStore } from "./useMethodConfigStore";
 
 export interface SixainGame {
   sixain: number;
@@ -55,6 +55,7 @@ const settle = (game: SixainGame, number: number): SixainGame => {
 };
 
 export const sixainsEngine: MethodEngine = {
+  getTarget: () => getMinGain("sixains"),
   getMaxBets: () => 6,
   start: () =>
     useSixainsStore.setState({

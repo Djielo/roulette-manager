@@ -6,7 +6,6 @@ import { getSixain, round } from "../../utils/rouletteUtils";
 
 type Bet =
   | MethodBet
-  | { type: "simple"; value: string; amount: number }
   | { type: "transversale"; value: number; amount: number }; // Premier numéro
 
 // Un seul jeton par case : on additionne les mises posées au même endroit

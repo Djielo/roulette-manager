@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { Bet, MethodEngine } from "../methods/types";
 import { round } from "../utils/rouletteUtils";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
-import { useMethodConfigStore } from "./useMethodConfigStore";
+import { getMinGain, useMethodConfigStore } from "./useMethodConfigStore";
 
 // On joue les fétiches du numéro qui suit le dernier sorti (13 après le 12)
 interface SuiveuseStore {
@@ -91,6 +91,7 @@ const getBets = (): Bet[] => {
 
 export const suiveuseEngine: MethodEngine = {
   isEuropeanOnly: true,
+  getTarget: () => getMinGain("suiveuse"),
   getMaxBets: () => Math.max(...FETICHES.map((numbers) => numbers.length)),
   start: () =>
     useSuiveuseStore.setState({ ...DEFAULT_STATE, last: getLast() }),

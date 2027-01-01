@@ -3,7 +3,7 @@ import { getWinnings } from "../methods/bets";
 import { Bet, MethodEngine } from "../methods/types";
 import { getSixain, round } from "../utils/rouletteUtils";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
-import { useMethodConfigStore } from "./useMethodConfigStore";
+import { getMinGain, useMethodConfigStore } from "./useMethodConfigStore";
 
 // Un sixain en jeu, misé avec sa douzaine et sa colonne
 export interface SdcGame {
@@ -76,6 +76,7 @@ const fill = (games: SdcGame[]): SdcStore => {
 };
 
 export const sdcEngine: MethodEngine = {
+  getTarget: () => getMinGain("sdc"),
   // Plusieurs sixains peuvent partager une douzaine ou une colonne
   getMaxBets: () => {
     const { maxSixains } = getConfig();

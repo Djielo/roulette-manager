@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { Bet, MethodEngine } from "../methods/types";
 import { getDozen, getSixain, round } from "../utils/rouletteUtils";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
-import { useMethodConfigStore } from "./useMethodConfigStore";
+import { getMinGain, useMethodConfigStore } from "./useMethodConfigStore";
 
 interface BoosterStore {
   step: number; // 1 : douzaines, 2 : avec les sixains, 3 : avec les carrés
@@ -14,7 +14,6 @@ interface BoosterStore {
 export const LAST_STEP = 3;
 // Par emplacement, en nombre de mises de base
 export const BOOSTER_PIECES = { dozen: 8, sixain: 2, carre: 1 };
-const TARGET = 30; // Fin de la partie, en nombre de mises de base
 
 const DEFAULT_STATE: BoosterStore = {
   step: 1,
@@ -91,7 +90,7 @@ const start = () =>
 export const boosterEngine: MethodEngine = {
   start,
   getMaxBets: () => 8,
-  getTarget: () => round(TARGET * getUnit()),
+  getTarget: () => getMinGain("booster"),
   // En semi-automatique, on attend que deux douzaines différentes soient sorties
   isReady: () => {
     const { history } = useCommonMethodsStore.getState();

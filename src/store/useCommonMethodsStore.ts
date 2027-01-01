@@ -46,6 +46,7 @@ const DEFAULT_METHODS: Method[] = [
   { id: "yantra", name: "Yantra" },
   { id: "suiveuse", name: "Suiveuse Fétiches" },
   { id: "roby", name: "Roby" },
+  { id: "onebot", name: "Onebot" },
 ];
 
 const DEFAULT_STATE: StoreState = {
