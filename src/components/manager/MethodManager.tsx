@@ -1,4 +1,4 @@
-import { FC, useState } from "react";
+import { FC, useEffect, useRef, useState } from "react";
 
 import { useRouletteStore } from "../../store/useRouletteStore";
 import type { Method } from "../../types/methodsTypes";
@@ -34,6 +34,7 @@ const MethodManager: FC = () => {
     reset,
     stopSession,
     timeUpOpen,
+    overtimeRemaining,
     sessionLocked,
     isPlaying,
     pausedAt,
@@ -46,6 +47,15 @@ const MethodManager: FC = () => {
     getSortedMethods,
   } = useRouletteStore();
   const waitSeconds = useWaitSeconds();
+
+  // Fin de l'attente : la prochaine session part du capital actuel
+  const lastWaitRef = useRef(waitSeconds);
+  useEffect(() => {
+    if (lastWaitRef.current > 0 && waitSeconds === 0) {
+      setCapital("initial", capital.current);
+    }
+    lastWaitRef.current = waitSeconds;
+  }, [waitSeconds, capital, setCapital]);
   const stake = running
     .flatMap((game) => game.bets)
     .reduce((sum, bet) => sum + bet.amount, 0);
@@ -160,7 +170,9 @@ const MethodManager: FC = () => {
                 <span className="text-sm text-white">
                   {timer.remaining > 0
                     ? `Temps restant : ${formatDuration(timer.remaining)}`
-                    : "Temps écoulé"}
+                    : overtimeRemaining > 0
+                    ? `Temps supplémentaire : ${formatDuration(overtimeRemaining)}`
+                    : "Entrez le dernier numéro"}
                 </span>
                 <button
                   onClick={pausedAt ? endPause : pause}

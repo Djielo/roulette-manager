@@ -1,10 +1,19 @@
 import { FC, useState } from "react";
+import { useAppManagerStore } from "../../store/useAppManagerStore";
 import { NO_STATS, useCommonMethodsStore } from "../../store/useCommonMethodsStore";
 import { formatEuros, formatPercent } from "../../utils/rouletteUtils";
+import ConfirmModal from "../shared/ConfirmModal";
 
 // Parties terminées de chaque méthode
 const MethodStats: FC = () => {
-  const { methods, stats: allStats, sessionStats } = useCommonMethodsStore();
+  const {
+    methods,
+    stats: allStats,
+    sessionStats,
+    resetAllStats,
+  } = useCommonMethodsStore();
+  const isPlaying = useAppManagerStore((state) => state.isPlaying);
+  const [resetOpen, setResetOpen] = useState(false);
   const [isAll, setIsAll] = useState(false);
   const stats = isAll ? allStats : sessionStats;
 
@@ -13,7 +22,7 @@ const MethodStats: FC = () => {
       <table className="w-full text-center">
         <thead className="text-roulette-gold/80">
           <tr>
-            <th className="text-left font-normal pb-1">
+            <th className="text-left font-normal pb-1 whitespace-nowrap">
               <select
                 value={isAll ? "all" : "session"}
                 onChange={(e) => setIsAll(e.target.value === "all")}
@@ -23,6 +32,21 @@ const MethodStats: FC = () => {
                 <option value="session">Cette session</option>
                 <option value="all">Toutes les sessions</option>
               </select>
+              {isAll && (
+                <button
+                  onClick={() => setResetOpen(true)}
+                  disabled={isPlaying}
+                  aria-label="Réinitialiser toutes les statistiques"
+                  title={
+                    isPlaying
+                      ? "Possible une fois la session terminée"
+                      : "Réinitialiser toutes les statistiques"
+                  }
+                  className="ml-2 align-middle disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  🗑️
+                </button>
+              )}
             </th>
             <th className="font-normal pb-1 px-1">Parties</th>
             <th className="font-normal pb-1 px-1">Gagnées</th>
@@ -63,6 +87,26 @@ const MethodStats: FC = () => {
           })}
         </tbody>
       </table>
+
+      {resetOpen && (
+        <ConfirmModal
+          title="Réinitialiser toutes les statistiques ?"
+          confirmLabel="Réinitialiser"
+          onConfirm={() => {
+            resetAllStats();
+            setResetOpen(false);
+          }}
+          onClose={() => setResetOpen(false)}
+        >
+          <p>
+            Les statistiques de toutes les méthodes seront remises à zéro, pour
+            toutes les sessions. On ne pourra pas les récupérer.
+          </p>
+          <p className="text-white/70">
+            Ne changent pas : le capital, vos réglages et l'historique des numéros.
+          </p>
+        </ConfirmModal>
+      )}
     </div>
   );
 };

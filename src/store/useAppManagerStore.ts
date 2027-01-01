@@ -28,6 +28,7 @@ export interface GameLimits {
 
 export type StopReason =
   | "user"
+  | "overtime"
   | "maxLoss"
   | "targetProfit"
   | "capital"
@@ -64,7 +65,11 @@ export interface StoreState {
   pausedAt: number | null; // Heure du début de la pause en cours
   pauseLeft: number; // Pause encore disponible, hors pause en cours (ms)
   pauseRemaining: number; // Affichage du décompte de la pause (secondes)
-  timeUpOpen: boolean; // Temps écoulé : on demande s'il faut continuer
+  // Temps écoulé : on demande s'il faut continuer, puis on avertit une fois de
+  // la fin toute proche
+  timeUpOpen: "ask" | "warning" | null;
+  overtimeWarned: boolean;
+  overtimeRemaining: number; // Temps supplémentaire restant (secondes)
   timeUpMuted: boolean; // Ne plus le demander pendant cette session
   validationErrors: string[];
   notice: string | null; // Message d'information (fin de session, etc.)
@@ -111,6 +116,7 @@ const DEFAULT_SESSION: SessionState = {
 
 const STOP_MESSAGES: Record<StopReason, string> = {
   user: "Session arrêtée.",
+  overtime: "Session terminée : les 10 minutes supplémentaires sont écoulées.",
   maxLoss: "Session terminée : la perte maximale est atteinte.",
   targetProfit: "Session terminée : l'objectif de gain est atteint.",
   capital: "Session terminée : capital insuffisant pour la mise suivante.",
@@ -120,6 +126,10 @@ const STOP_MESSAGES: Record<StopReason, string> = {
 
 // Temps de pause autorisé au total dans une session
 const MAX_PAUSE = 10 * 60000;
+
+// Une fois le temps écoulé, la session s'arrête d'elle-même après ce délai
+const MAX_OVERTIME = 10 * 60000;
+const OVERTIME_WARNING = 5 * 60000; // Avertissement avant cet arrêt
 
 // Un seul chronomètre à la fois pour toute l'application
 let timerId: ReturnType<typeof setInterval> | undefined;
@@ -136,7 +146,9 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     pausedAt: null,
     pauseLeft: MAX_PAUSE,
     pauseRemaining: MAX_PAUSE / 1000,
-    timeUpOpen: false,
+    timeUpOpen: null,
+    overtimeWarned: false,
+    overtimeRemaining: MAX_OVERTIME / 1000,
     timeUpMuted: false,
     validationErrors: [],
     notice: null,
@@ -198,7 +210,9 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         hasStarted: true,
         pauseLeft: MAX_PAUSE,
         pauseRemaining: MAX_PAUSE / 1000,
-        timeUpOpen: false,
+        timeUpOpen: null,
+        overtimeWarned: false,
+        overtimeRemaining: MAX_OVERTIME / 1000,
         timeUpMuted: false,
         timer: {
           ...timer,
@@ -223,29 +237,53 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
           else set({ pauseRemaining: Math.ceil(left / 1000) });
           return;
         }
-        const { endsAt, remaining: previous } = get().timer;
-        if (previous === 0) return;
-        const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-        set((state) => ({ timer: { ...state.timer, remaining } }));
-        // Des mises sont posées : on attend le prochain numéro pour demander
+        const { timer, overtimeWarned } = get();
+        const secondsUntil = (time: number) =>
+          Math.max(0, Math.ceil((time - Date.now()) / 1000));
+        const remaining = secondsUntil(timer.endsAt);
+        const overtimeRemaining = Math.min(
+          MAX_OVERTIME / 1000,
+          secondsUntil(timer.endsAt + MAX_OVERTIME)
+        );
+        set({ timer: { ...timer, remaining }, overtimeRemaining });
+        if (remaining > 0) return;
+
+        // Des mises sont posées : on attend le prochain numéro pour intervenir
         const { running, isCatchingUp } = useMethodManagerStore.getState();
         const hasBets = running.some((game) => game.bets.length > 0);
-        if (remaining === 0 && !hasBets && !isCatchingUp) get().askTimeUp();
+        if (hasBets || isCatchingUp) return;
+        const isNewStep =
+          timer.remaining > 0 || // Le temps vient de s'écouler
+          overtimeRemaining === 0 ||
+          (!overtimeWarned && overtimeRemaining <= OVERTIME_WARNING / 1000);
+        if (isNewStep) get().askTimeUp();
       }, 1000);
     },
 
     // Temps écoulé : demande s'il faut continuer, avant de poser de nouvelles
-    // mises. Renvoie true si la fenêtre est affichée.
+    // mises. Renvoie true s'il ne faut pas miser : fenêtre affichée ou session
+    // arrêtée.
     askTimeUp: () => {
-      const { isPlaying, pausedAt, timer, timeUpMuted } = get();
-      const isTimeUp = (pausedAt ?? Date.now()) >= timer.endsAt;
-      if (!isPlaying || !isTimeUp || timeUpMuted) return false;
-      set({ timeUpOpen: true });
+      const { isPlaying, pausedAt, timer, timeUpMuted, overtimeWarned } = get();
+      const overtime = (pausedAt ?? Date.now()) - timer.endsAt;
+      if (!isPlaying || overtime < 0) return false;
+
+      if (overtime >= MAX_OVERTIME) {
+        get().stopSession("overtime");
+        return true;
+      }
+      // L'avertissement s'affiche même si la question a été masquée
+      if (!overtimeWarned && overtime >= MAX_OVERTIME - OVERTIME_WARNING) {
+        set({ timeUpOpen: "warning", overtimeWarned: true });
+        return true;
+      }
+      if (timeUpMuted) return false;
+      if (!get().timeUpOpen) set({ timeUpOpen: "ask" });
       return true;
     },
 
     continueSession: (mute) => {
-      set({ timeUpOpen: false, timeUpMuted: mute });
+      set({ timeUpOpen: null, timeUpMuted: get().timeUpMuted || mute });
       useMethodManagerStore.getState().putBets();
     },
 
@@ -308,7 +346,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         isPlaying: false,
         pausedAt: null,
         sessionLocked: false,
-        timeUpOpen: false,
+        timeUpOpen: null,
         notice: STOP_MESSAGES[reason],
         session: {
           ...get().session,

@@ -34,6 +34,7 @@ export interface StoreActions {
   setPendingMethods: (methods: string[]) => void;
   getSortedMethods: () => Method[];
   resetSession: () => void;
+  resetAllStats: () => void;
 }
 
 const DEFAULT_METHODS: Method[] = [
@@ -126,6 +127,9 @@ export const useCommonMethodsStore = create<StoreState & StoreActions>(
         ...methods.filter((m) => !pendingMethods.includes(m.id)),
       ];
     },
+
+    // Toutes sessions confondues, la dernière comprise
+    resetAllStats: () => set({ stats: {}, sessionStats: {} }),
 
     resetSession: () => set({ history: [], sessionStats: {} }),
   })
