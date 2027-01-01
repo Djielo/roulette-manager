@@ -58,7 +58,7 @@ const MethodManager: FC = () => {
           <h3 className="font-semibold mb-2 court:mb-1 text-roulette-gold">
             Gestion du Capital
           </h3>
-          <div className="grid grid-cols-3 items-end gap-4">
+          <div className="grid grid-cols-2 xl:grid-cols-[1fr_1fr_1.5fr_1.05fr] items-end gap-x-2 gap-y-1">
             <div>
               <label className="block text-roulette-gold/80 text-sm">
                 Capital Initial:
@@ -96,6 +96,14 @@ const MethodManager: FC = () => {
                     capital.evolution.percentage
                   )}
                 </span>
+              </div>
+            </div>
+            <div title="Total des mises posées sur le tapis">
+              <label className="block text-roulette-gold/80 text-sm">
+                Mises cumulées:
+              </label>
+              <div className="p-2 court:p-1 bg-roulette-navy border border-roulette-gold/30 rounded text-white">
+                {formatEuros(stake)}
               </div>
             </div>
           </div>
