@@ -1,4 +1,4 @@
-import { FC } from "react";
+import { FC, ReactNode } from "react";
 import { useRouletteStore } from "../../store/useRouletteStore";
 import Choice from "../shared/Choice";
 import NumberField from "../shared/NumberField";
@@ -8,8 +8,8 @@ const MODES = [
   { label: "Semi-automatique", value: true },
 ];
 
-// Façon d'enchaîner les méthodes cochées
-const PlayMode: FC = () => {
+// Façon d'enchaîner les méthodes cochées ; children s'affiche à gauche du choix
+const PlayMode: FC<{ children?: ReactNode }> = ({ children }) => {
   const {
     semiAuto,
     setSemiAuto,
@@ -23,6 +23,7 @@ const PlayMode: FC = () => {
   return (
     <div className="mb-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        {children}
         <Choice
           options={MODES}
           value={semiAuto}

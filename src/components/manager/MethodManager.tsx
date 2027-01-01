@@ -203,14 +203,15 @@ const MethodManager: FC = () => {
               </div>
             )}
           </div>
-          <div className="bg-roulette-roi/30 border border-roulette-gold/30 rounded-lg p-4 court:p-2 space-y-2 court:space-y-1">
+          {/* Colonnes de 5 méthodes, les suivantes en faisant défiler */}
+          <div className="bg-roulette-roi/30 border border-roulette-gold/30 rounded-lg p-4 court:p-2 grid grid-flow-col grid-rows-[repeat(5,auto)] auto-cols-[minmax(50%,max-content)] gap-y-2 court:gap-y-1 overflow-x-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-roulette-gold/80">
             {getSortedMethods().map((method: Method) => (
               <div
                 key={method.id}
-                className="flex items-center gap-2 text-sm text-white p-0"
+                className="flex items-center gap-2 pr-4 text-sm text-white whitespace-nowrap"
               >
                 <div
-                  className={`w-3 h-3 rounded-full border ${
+                  className={`w-3 h-3 shrink-0 rounded-full border ${
                     !pendingMethods.includes(method.id)
                       ? "border-red-500 bg-red-900/20"
                       : running.some((game) => game.methodId === method.id)

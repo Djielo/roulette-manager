@@ -56,7 +56,8 @@ const MethodsList: FC<MethodsListProps> = ({ onConfigure }) => {
           <div
             ref={provided.innerRef}
             {...provided.droppableProps}
-            className="space-y-2"
+            // Cinq méthodes visibles, les autres en faisant défiler
+            className="space-y-2 max-h-[20rem] sm:max-h-[14.5rem] overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-roulette-gold/80"
           >
             {sortedMethods.map((method: Method, index) => (
               <Draggable

@@ -150,13 +150,12 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
 
           {step === SETUP_STEPS.session && (
             <>
-              <div className="flex flex-wrap justify-between items-center gap-2 mb-4 text-sm">
-                <span className="text-white/70">
-                  Cochez les méthodes, puis réglez-les avec ⚙️
-                </span>
+              <p className="mb-4 text-sm text-white/70">
+                Cochez les méthodes, puis réglez-les avec ⚙️
+              </p>
+              <PlayMode>
                 <TableChoice />
-              </div>
-              <PlayMode />
+              </PlayMode>
               <MethodsList onConfigure={onConfigure} />
             </>
           )}

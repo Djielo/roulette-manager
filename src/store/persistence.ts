@@ -37,9 +37,10 @@ const restore = () => {
       const methodId = saved.methods.activeMethodId;
       saved.manager.running = methodId ? [{ methodId, bets, playedTours }] : [];
     }
-    Object.entries(STORES).forEach(([name, store]) =>
-      store.setState(saved[name])
-    );
+    // Une méthode ajoutée depuis la sauvegarde garde son état de départ
+    Object.entries(STORES).forEach(([name, store]) => {
+      if (saved[name]) store.setState(saved[name]);
+    });
   } catch {
     localStorage.removeItem(KEY); // Sauvegarde illisible : on repart à neuf
   }
