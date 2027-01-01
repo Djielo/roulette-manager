@@ -26,7 +26,7 @@ export interface GameLimits {
 }
 
 export type StopReason =
-  | "timer"
+  | "user"
   | "maxLoss"
   | "targetProfit"
   | "capital"
@@ -63,6 +63,8 @@ export interface StoreState {
   pausedAt: number | null; // Heure du début de la pause en cours
   pauseLeft: number; // Pause encore disponible, hors pause en cours (ms)
   pauseRemaining: number; // Affichage du décompte de la pause (secondes)
+  timeUpOpen: boolean; // Temps écoulé : on demande s'il faut continuer
+  timeUpMuted: boolean; // Ne plus le demander pendant cette session
   validationErrors: string[];
   notice: string | null; // Message d'information (fin de session, etc.)
   setupStep: number | null; // Étape affichée, null = fenêtre fermée
@@ -78,6 +80,8 @@ export interface StoreActions {
   resumeSession: () => void;
   pause: () => void;
   endPause: () => void;
+  askTimeUp: () => boolean;
+  continueSession: (mute: boolean) => void;
   stopSession: (reason: StopReason) => void;
   checkLimits: () => boolean;
   reset: () => void;
@@ -105,7 +109,7 @@ const DEFAULT_SESSION: SessionState = {
 };
 
 const STOP_MESSAGES: Record<StopReason, string> = {
-  timer: "Session terminée : le temps est écoulé.",
+  user: "Session arrêtée.",
   maxLoss: "Session terminée : la perte maximale est atteinte.",
   targetProfit: "Session terminée : l'objectif de gain est atteint.",
   capital: "Session terminée : capital insuffisant pour la mise suivante.",
@@ -131,6 +135,8 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     pausedAt: null,
     pauseLeft: MAX_PAUSE,
     pauseRemaining: MAX_PAUSE / 1000,
+    timeUpOpen: false,
+    timeUpMuted: false,
     validationErrors: [],
     notice: null,
     setupStep: SETUP_STEPS.capital, // La préparation s'ouvre à chaque arrivée
@@ -191,6 +197,8 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         hasStarted: true,
         pauseLeft: MAX_PAUSE,
         pauseRemaining: MAX_PAUSE / 1000,
+        timeUpOpen: false,
+        timeUpMuted: false,
         timer: {
           ...timer,
           remaining: timer.duration * 60,
@@ -214,11 +222,30 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
           else set({ pauseRemaining: Math.ceil(left / 1000) });
           return;
         }
-        const { endsAt } = get().timer;
+        const { endsAt, remaining: previous } = get().timer;
+        if (previous === 0) return;
         const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
         set((state) => ({ timer: { ...state.timer, remaining } }));
-        if (remaining === 0) get().stopSession("timer");
+        // Des mises sont posées : on attend le prochain numéro pour demander
+        const { running, isCatchingUp } = useMethodManagerStore.getState();
+        const hasBets = running.some((game) => game.bets.length > 0);
+        if (remaining === 0 && !hasBets && !isCatchingUp) get().askTimeUp();
       }, 1000);
+    },
+
+    // Temps écoulé : demande s'il faut continuer, avant de poser de nouvelles
+    // mises. Renvoie true si la fenêtre est affichée.
+    askTimeUp: () => {
+      const { isPlaying, pausedAt, timer, timeUpMuted } = get();
+      const isTimeUp = (pausedAt ?? Date.now()) >= timer.endsAt;
+      if (!isPlaying || !isTimeUp || timeUpMuted) return false;
+      set({ timeUpOpen: true });
+      return true;
+    },
+
+    continueSession: (mute) => {
+      set({ timeUpOpen: false, timeUpMuted: mute });
+      useMethodManagerStore.getState().putBets();
     },
 
     // Pause : le temps s'arrête, et l'heure de fin est repoussée d'autant
@@ -247,7 +274,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
 
     // À l'ouverture de la page : reprend la session si elle n'est pas finie
     resumeSession: () => {
-      const { isPlaying, timer, pausedAt } = get();
+      const { isPlaying, pausedAt, timeUpOpen } = get();
       set({
         validationErrors: [],
         notice: null,
@@ -258,20 +285,22 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         get().runTimer(); // Toujours en pause, dans la limite autorisée
         return;
       }
-      if (Date.now() >= timer.endsAt) {
-        get().stopSession("timer");
+      get().runTimer();
+      if (timeUpOpen) return;
+      // Le temps s'est écoulé page fermée : on demande avant de rejouer
+      const { isCatchingUp, takeBetsBack } = useMethodManagerStore.getState();
+      if (!isCatchingUp && get().askTimeUp()) {
+        takeBetsBack();
         return;
       }
       set({
         notice:
           "Session reprise. Si des numéros sont sortis entre-temps, cliquez sur « Numéros manqués ».",
       });
-      get().runTimer();
     },
 
     stopSession: (reason) => {
-      const { isPlaying, pausedAt, timer } = get();
-      if (!isPlaying) return;
+      if (!get().isPlaying) return;
       clearInterval(timerId);
 
       useMethodManagerStore.getState().finishGames();
@@ -281,14 +310,13 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         isPlaying: false,
         pausedAt: null,
         sessionLocked: false,
+        timeUpOpen: false,
         notice: STOP_MESSAGES[reason],
         session: {
           ...get().session,
           isActive: false,
           stoppedBy: reason,
-          lastSessionEndTime: pausedAt
-            ? Date.now()
-            : Math.min(Date.now(), timer.endsAt),
+          lastSessionEndTime: Date.now(),
         },
       });
     },

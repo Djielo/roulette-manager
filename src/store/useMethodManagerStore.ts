@@ -24,6 +24,8 @@ export interface StoreActions {
   startSession: () => void;
   finishGames: () => void;
   toggleCatchUp: () => void;
+  putBets: () => void;
+  takeBetsBack: () => void;
   playNumber: (number: number) => void;
 }
 
@@ -50,7 +52,7 @@ const DEFAULT_STATE: StoreState = {
 
 export const useMethodManagerStore = create<StoreState & StoreActions>(
   (set, get) => {
-    const placeBets = () => {
+    const putBets = () => {
       const running = get().running.map((game) => ({
         ...game,
         bets: getEngine(game.methodId).getBets(),
@@ -60,6 +62,11 @@ export const useMethodManagerStore = create<StoreState & StoreActions>(
       if (!running.every((game) => deductBets(game.methodId, game.bets))) {
         useAppManagerStore.getState().stopSession("capital");
       }
+    };
+
+    // Une fois le temps écoulé, on demande d'abord s'il faut continuer
+    const placeBets = () => {
+      if (!useAppManagerStore.getState().askTimeUp()) putBets();
     };
 
     const takeBetsBack = () => {
@@ -131,6 +138,8 @@ export const useMethodManagerStore = create<StoreState & StoreActions>(
 
     return {
       ...DEFAULT_STATE,
+      putBets,
+      takeBetsBack,
 
       startSession: () => {
         set(DEFAULT_STATE);

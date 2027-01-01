@@ -4,6 +4,7 @@ interface ConfirmModalProps {
   title: string;
   confirmLabel: string;
   onConfirm: () => void;
+  cancelLabel?: string;
   onClose: () => void;
   children: ReactNode;
 }
@@ -13,6 +14,7 @@ const ConfirmModal: FC<ConfirmModalProps> = ({
   title,
   confirmLabel,
   onConfirm,
+  cancelLabel = "Annuler",
   onClose,
   children,
 }) => (
@@ -22,10 +24,7 @@ const ConfirmModal: FC<ConfirmModalProps> = ({
       <div className="text-white text-sm space-y-3 mb-6">{children}</div>
       <div className="flex justify-end gap-4">
         <button
-          onClick={() => {
-            onConfirm();
-            onClose();
-          }}
+          onClick={onConfirm}
           className="bg-roulette-green text-white px-4 py-2 rounded"
         >
           {confirmLabel}
@@ -34,7 +33,7 @@ const ConfirmModal: FC<ConfirmModalProps> = ({
           onClick={onClose}
           className="bg-roulette-red text-white px-4 py-2 rounded"
         >
-          Annuler
+          {cancelLabel}
         </button>
       </div>
     </div>

@@ -12,6 +12,7 @@ import { formatDuration } from "../../utils/rouletteUtils";
 import { useWaitSeconds } from "../../hooks/useWaitSeconds";
 import MethodStats from "../stats/MethodStats";
 import SessionTrends from "../stats/SessionTrends";
+import TimeUpModal from "./TimeUpModal";
 
 const MethodManager: FC = () => {
   const [activeTab, setActiveTab] = useState<"history" | "stats" | "trends">(
@@ -19,6 +20,7 @@ const MethodManager: FC = () => {
   );
   const [configMethodId, setConfigMethodId] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
+  const [stopOpen, setStopOpen] = useState(false);
   const [methodsModalOpen, setMethodsModalOpen] = useState(false);
   const {
     capital,
@@ -30,6 +32,8 @@ const MethodManager: FC = () => {
     setTargetProfit,
     togglePlay,
     reset,
+    stopSession,
+    timeUpOpen,
     sessionLocked,
     isPlaying,
     pausedAt,
@@ -42,6 +46,9 @@ const MethodManager: FC = () => {
     getSortedMethods,
   } = useRouletteStore();
   const waitSeconds = useWaitSeconds();
+  const stake = running
+    .flatMap((game) => game.bets)
+    .reduce((sum, bet) => sum + bet.amount, 0);
 
   return (
     <div className="contents large:flex flex-col h-full gap-4 court:gap-3">
@@ -142,7 +149,9 @@ const MethodManager: FC = () => {
             {isPlaying && (
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-sm text-white">
-                  Temps restant : {formatDuration(timer.remaining)}
+                  {timer.remaining > 0
+                    ? `Temps restant : ${formatDuration(timer.remaining)}`
+                    : "Temps écoulé"}
                 </span>
                 <button
                   onClick={pausedAt ? endPause : pause}
@@ -199,6 +208,14 @@ const MethodManager: FC = () => {
             >
               Démarrer
             </button>
+            {isPlaying && (
+              <button
+                className="bg-roulette-red text-white px-4 court:px-3 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold"
+                onClick={() => setStopOpen(true)}
+              >
+                Arrêter la session
+              </button>
+            )}
             <button
               className="bg-gray-700 text-white px-4 court:px-3 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold"
               onClick={() => setResetOpen(true)}
@@ -206,13 +223,14 @@ const MethodManager: FC = () => {
               Réinitialiser
             </button>
           </div>
-          <button
-            className="bg-roulette-navy text-white px-4 court:px-3 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold disabled:opacity-50 disabled:cursor-not-allowed"
-            onClick={() => setMethodsModalOpen(true)}
-            disabled={sessionLocked}
-          >
-            Sélectionner les méthodes
-          </button>
+          {!sessionLocked && (
+            <button
+              className="bg-roulette-navy text-white px-4 court:px-3 py-2 court:py-1.5 rounded border border-roulette-gold/30 hover:border-roulette-gold"
+              onClick={() => setMethodsModalOpen(true)}
+            >
+              Sélectionner les méthodes
+            </button>
+          )}
         </div>
       </div>
 
@@ -266,7 +284,10 @@ const MethodManager: FC = () => {
         <ConfirmModal
           title="Réinitialiser la session ?"
           confirmLabel="Réinitialiser"
-          onConfirm={reset}
+          onConfirm={() => {
+            reset();
+            setResetOpen(false);
+          }}
           onClose={() => setResetOpen(false)}
         >
           {isPlaying && (
@@ -285,6 +306,36 @@ const MethodManager: FC = () => {
           </p>
         </ConfirmModal>
       )}
+
+      {stopOpen && isPlaying && (
+        <ConfirmModal
+          title="Arrêter la session ?"
+          confirmLabel="Continuer à jouer"
+          onConfirm={() => setStopOpen(false)}
+          cancelLabel="Arrêter la session"
+          onClose={() => {
+            stopSession("user");
+            setStopOpen(false);
+          }}
+        >
+          {stake > 0 && (
+            <>
+              <p>
+                Vos dernières mises ({stake.toFixed(2)}€) seront remboursées.
+              </p>
+              <p className="font-bold">
+                Si elles sont déjà posées au casino, attendez le numéro et
+                entrez-le avant d'arrêter.
+              </p>
+            </>
+          )}
+          <p className="text-white/70">
+            L'attente avant la prochaine session commencera.
+          </p>
+        </ConfirmModal>
+      )}
+
+      {timeUpOpen && <TimeUpModal />}
 
       <SetupModal onConfigure={setConfigMethodId} />
 
