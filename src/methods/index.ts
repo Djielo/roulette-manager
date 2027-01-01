@@ -3,6 +3,7 @@ import { chasseEngine } from "../store/useChasseStore";
 import { chevauxEngine } from "../store/useChevauxStore";
 import { sdcEngine } from "../store/useSdcStore";
 import { sixainsEngine } from "../store/useSixainsStore";
+import { suiveuseEngine } from "../store/useSuiveuseStore";
 import { yantraEngine } from "../store/useYantraStore";
 import { MethodEngine } from "./types";
 
@@ -15,4 +16,5 @@ export const getEngine = (methodId: string): MethodEngine =>
     chevaux: chevauxEngine,
     booster: boosterEngine,
     yantra: yantraEngine,
+    suiveuse: suiveuseEngine,
   }[methodId] as MethodEngine);

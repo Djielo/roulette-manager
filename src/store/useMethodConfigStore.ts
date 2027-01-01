@@ -20,6 +20,8 @@ const DEFAULT_METHOD_CONFIG: MethodConfig = {
   yantraBets: 'pleins',
   yantraGrid: 3,
   yantraTours: 5,
+  isGainBased: false,
+  minGain: 10,
   isConfigured: false,
 };
 

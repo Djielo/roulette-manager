@@ -3,6 +3,7 @@ import { useRouletteStore } from '../../store/useRouletteStore'
 import { Martingale, RiskLevel, YantraBets } from '../../types/methodsTypes'
 import Field from '../shared/Field'
 import NumberField from '../shared/NumberField'
+import { formatEuros } from '../../utils/rouletteUtils'
 
 const inputStyle = 'bg-roulette-roi text-white text-base p-2 rounded w-full'
 
@@ -18,7 +19,10 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
   const edit = (changes: Partial<typeof config>) => setConfig({ ...config, ...changes })
   const isVideo = methodId === 'chevaux' && config.videoProgression
   const isValid =
-    config.betUnit > 0 && config.maxSixains > 0 && config.yantraTours > 0
+    config.betUnit > 0 &&
+    config.maxSixains > 0 &&
+    config.yantraTours > 0 &&
+    config.minGain > 0
 
   // Chevrons : uniquement entre les méthodes cochées
   const index = pendingMethods.indexOf(methodId)
@@ -85,6 +89,39 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
                 className={inputStyle}
               />
             </Field>
+          )}
+
+          {methodId === 'suiveuse' && (
+            <>
+              <Field label="Montée des mises">
+                <select
+                  value={config.isGainBased ? 'gain' : 'file'}
+                  onChange={(e) => edit({ isGainBased: e.target.value === 'gain' })}
+                  className={inputStyle}
+                >
+                  <option value="file">Celle du fichier</option>
+                  <option value="gain">Selon le gain minimum voulu</option>
+                </select>
+              </Field>
+              {config.isGainBased && (
+                <Field
+                  label={`Gain minimum voulu, en pièces (${formatEuros(
+                    config.minGain * config.betUnit
+                  )})`}
+                >
+                  <NumberField
+                    value={config.minGain}
+                    onChange={(minGain) => edit({ minGain })}
+                    className={inputStyle}
+                  />
+                </Field>
+              )}
+              <p className="text-white/70 text-sm">
+                {config.isGainBased
+                  ? "On mise juste assez pour que le prochain gain rembourse toutes les pertes de la partie et laisse au moins ce gain. Si rien ne sort pendant longtemps, les mises deviennent très grosses."
+                  : "On mise 1 pièce sur chaque numéro, puis 2, puis 3… : une de plus à chaque tour perdu. Dès qu'un numéro joué sort, on revient à 1 pièce, même si les pertes ne sont pas toutes remboursées."}
+              </p>
+            </>
           )}
 
           {methodId === 'yantra' && (

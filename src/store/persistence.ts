@@ -8,6 +8,7 @@ import { useMethodCapitalStore } from "./useMethodCapitalStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
 import { useSdcStore } from "./useSdcStore";
 import { useSixainsStore } from "./useSixainsStore";
+import { useSuiveuseStore } from "./useSuiveuseStore";
 import { useYantraStore } from "./useYantraStore";
 
 // Tout l'état du jeu est gardé dans le navigateur à chaque changement, puis
@@ -25,6 +26,7 @@ const STORES: Record<string, StoreApi<object>> = {
   chevaux: useChevauxStore,
   booster: useBoosterStore,
   yantra: useYantraStore,
+  suiveuse: useSuiveuseStore,
 };
 
 const restore = () => {

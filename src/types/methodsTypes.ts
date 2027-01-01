@@ -19,5 +19,7 @@ export interface MethodConfig {
   yantraBets: YantraBets; // Yantra : ce qu'on mise sur chaque numéro trouvé
   yantraGrid: number; // Yantra : grille 1 à 3
   yantraTours: number; // Yantra : tours joués au maximum par partie
+  isGainBased: boolean; // Suiveuse : mises calculées pour un gain minimum
+  minGain: number; // Suiveuse : ce gain minimum, en pièces
   isConfigured: boolean;
 }
