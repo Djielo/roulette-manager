@@ -25,7 +25,13 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
   onConfigure,
 }) => {
   const store = useRouletteStore();
-  const { waitMinutes, setWaitMinutes, doubleZero } = useSettingsStore();
+  const {
+    waitMinutes,
+    setWaitMinutes,
+    messageSeconds,
+    setMessageSeconds,
+    doubleZero,
+  } = useSettingsStore();
   const waitSeconds = useWaitSeconds();
   const [edited, setEdited] = useState(false); // Bloc affiché modifié
   const { setupStep: step } = store;
@@ -77,6 +83,7 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
       : ["Mode cyclique", store.cyclicMode ? "oui" : "non"],
     ["Table", getTableName(doubleZero)],
     ["Attente entre deux sessions", `${waitMinutes} min`],
+    ["Durée des messages d'information", `${messageSeconds} s`],
   ];
 
   return (
@@ -161,14 +168,23 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
           )}
 
           {step === SETUP_STEPS.settings && (
-            <Field label="Attente entre deux sessions (min), 0 = pas d'attente">
-              <NumberField
-                min={0}
-                value={waitMinutes}
-                onChange={edit(setWaitMinutes)}
-                className={inputStyle}
-              />
-            </Field>
+            <div className="space-y-4">
+              <Field label="Attente entre deux sessions (min), 0 = pas d'attente">
+                <NumberField
+                  min={0}
+                  value={waitMinutes}
+                  onChange={edit(setWaitMinutes)}
+                  className={inputStyle}
+                />
+              </Field>
+              <Field label="Durée des messages d'information (secondes)">
+                <NumberField
+                  value={messageSeconds}
+                  onChange={edit(setMessageSeconds)}
+                  className={inputStyle}
+                />
+              </Field>
+            </div>
           )}
 
           {isReady && (

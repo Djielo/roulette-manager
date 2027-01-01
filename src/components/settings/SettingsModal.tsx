@@ -3,11 +3,14 @@ import { useSettingsStore } from "../../store/useSettingsStore";
 import NumberField from "../shared/NumberField";
 
 const SettingsModal: FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { waitMinutes, setWaitMinutes } = useSettingsStore();
+  const { waitMinutes, setWaitMinutes, messageSeconds, setMessageSeconds } =
+    useSettingsStore();
   const [value, setValue] = useState(waitMinutes);
+  const [seconds, setSeconds] = useState(messageSeconds);
 
   const handleSave = () => {
     setWaitMinutes(value);
+    setMessageSeconds(seconds);
     onClose();
   };
 
@@ -27,6 +30,17 @@ const SettingsModal: FC<{ onClose: () => void }> = ({ onClose }) => {
             className="bg-roulette-roi text-white p-2 rounded w-full"
           />
           <p className="text-white/70 text-sm mt-2">0 = pas d'attente</p>
+        </div>
+
+        <div className="mb-4">
+          <label className="block text-roulette-gold/80 text-sm mb-2">
+            Durée des messages d'information (secondes)
+          </label>
+          <NumberField
+            value={seconds}
+            onChange={setSeconds}
+            className="bg-roulette-roi text-white p-2 rounded w-full"
+          />
         </div>
 
         <div className="flex justify-end gap-4">

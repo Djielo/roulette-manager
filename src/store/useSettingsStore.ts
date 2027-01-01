@@ -4,6 +4,8 @@ import { persist } from "zustand/middleware";
 interface SettingsStore {
   waitMinutes: number; // Attente entre deux sessions (0 = aucune)
   setWaitMinutes: (value: number) => void;
+  messageSeconds: number; // Durée d'affichage des messages d'information
+  setMessageSeconds: (value: number) => void;
   doubleZero: boolean; // Table à deux zéros (0 et 00), sinon un seul 0
   setDoubleZero: (value: boolean) => void;
 }
@@ -14,6 +16,8 @@ export const useSettingsStore = create<SettingsStore>()(
     (set) => ({
       waitMinutes: 60,
       setWaitMinutes: (waitMinutes) => set({ waitMinutes }),
+      messageSeconds: 6,
+      setMessageSeconds: (messageSeconds) => set({ messageSeconds }),
       doubleZero: true,
       setDoubleZero: (doubleZero) => set({ doubleZero }),
     }),

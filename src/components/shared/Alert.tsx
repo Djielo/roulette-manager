@@ -1,29 +1,26 @@
 // src/components/shared/Alert.tsx
 import { FC, useEffect } from "react";
 import { useRouletteStore } from "../../store/useRouletteStore";
+import { useSettingsStore } from "../../store/useSettingsStore";
 
 const Alert: FC = () => {
-  const {
-    validationErrors,
-    clearValidationErrors,
-    notice,
-    clearNotice,
-    isPlaying,
-  } = useRouletteStore();
+  const { validationErrors, clearValidationErrors, notice, clearNotice } =
+    useRouletteStore();
+  const duration = useSettingsStore((state) => state.messageSeconds) * 1000;
 
-  // Les erreurs disparaissent seules après 6 secondes
+  // Tous les messages disparaissent seuls, après la durée choisie dans les
+  // paramètres
   useEffect(() => {
     if (validationErrors.length === 0) return;
-    const timer = setTimeout(clearValidationErrors, 6000);
+    const timer = setTimeout(clearValidationErrors, duration);
     return () => clearTimeout(timer);
-  }, [validationErrors, clearValidationErrors]);
+  }, [validationErrors, clearValidationErrors, duration]);
 
-  // Le message de fin de session disparaît seul après 30 secondes
   useEffect(() => {
-    if (!notice || isPlaying) return;
-    const timer = setTimeout(clearNotice, 30000);
+    if (!notice) return;
+    const timer = setTimeout(clearNotice, duration);
     return () => clearTimeout(timer);
-  }, [notice, isPlaying, clearNotice]);
+  }, [notice, clearNotice, duration]);
 
   if (validationErrors.length === 0 && !notice) return null;
 
