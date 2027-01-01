@@ -2,7 +2,6 @@ import { FC } from "react";
 import {
   getChevalBet,
   MAX_CHEVAUX,
-  MAX_LEVEL,
   useChevauxStore,
 } from "../../store/useChevauxStore";
 import PanelHeader from "./PanelHeader";
@@ -18,7 +17,7 @@ const ChevauxMethod: FC<PanelProps> = ({ compact }) => {
         {isPlaying
           ? `${chevaux.length} sur ${MAX_CHEVAUX} chevaux, ${getChevalBet(
               level
-            ).toFixed(2)}€ chacun (palier ${level}/${MAX_LEVEL})`
+            ).toFixed(2)}€ chacun (palier ${level})`
           : "On attend un numéro autre que zéro"}
       </PanelHeader>
 

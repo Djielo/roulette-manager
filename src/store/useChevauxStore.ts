@@ -11,13 +11,20 @@ interface ChevauxStore {
   chevaux: number[]; // Chevaux misés, désignés par leur plus petit numéro
   level: number; // Palier de mise, un de plus après 5 chevaux sans gagner
   balance: number; // Gains moins mises depuis le début de la partie
+  best: number; // Plus haut bénéfice de la partie
 }
 
 export const MAX_CHEVAUX = 5;
-export const MAX_LEVEL = 5;
-const MAX_LOSS = 200; // Fin de la partie, en nombre de mises de base
+// Fin de la partie, en nombre de mises de base
+const TARGET = 20;
+const MAX_LOSS = 200;
 
-const DEFAULT_STATE: ChevauxStore = { chevaux: [], level: 1, balance: 0 };
+const DEFAULT_STATE: ChevauxStore = {
+  chevaux: [],
+  level: 1,
+  balance: 0,
+  best: 0,
+};
 
 export const useChevauxStore = create<ChevauxStore>(() => DEFAULT_STATE);
 
@@ -25,8 +32,14 @@ const getConfig = () =>
   useMethodConfigStore.getState().getMethodConfig("chevaux");
 
 export const getChevalBet = (level: number): number => {
-  const { betUnit, risk, martingale } = getConfig();
-  return round(betUnit * MULTIPLIERS[risk][martingale][level - 1]);
+  const { betUnit, risk, martingale, videoProgression } = getConfig();
+  const multipliers = MULTIPLIERS[risk][martingale];
+  return round(
+    betUnit *
+      (videoProgression
+        ? level
+        : multipliers[Math.min(level, multipliers.length) - 1])
+  );
 };
 
 const getBets = (): Bet[] => {
@@ -60,31 +73,33 @@ export const chevauxEngine: MethodEngine = {
   },
   getBets,
   next: (number) => {
-    const { chevaux, level, balance: previous } = useChevauxStore.getState();
+    const { chevaux, level, best, ...state } = useChevauxStore.getState();
     const bets = getBets();
     const stake = bets.reduce((sum, bet) => sum + bet.amount, 0);
     const winnings = getWinnings(bets, number);
-    const balance = round(previous + winnings - stake);
+    const balance = round(state.balance + winnings - stake);
     const drawn = toChevaux(number);
 
     if (winnings > 0) {
-      // Répétition : on repart avec ce seul cheval
-      const isDescending = getConfig().martingale === "dalembert";
+      // Répétition : on repart avec ce seul cheval, et à la mise de base si la
+      // partie dépasse son plus haut bénéfice
       useChevauxStore.setState({
         chevaux: drawn,
-        level: isDescending ? Math.max(1, level - 1) : level,
+        level: balance > best ? 1 : level,
         balance,
+        best: Math.max(best, balance),
       });
     } else if (chevaux.length === MAX_CHEVAUX) {
       useChevauxStore.setState({
         chevaux: drawn,
-        level: Math.min(MAX_LEVEL, level + 1),
+        level: level + 1,
         balance,
       });
     } else {
       useChevauxStore.setState({ chevaux: [...chevaux, ...drawn], balance });
     }
   },
+  getTarget: () => round(TARGET * getConfig().betUnit),
   isFinished: () =>
     useChevauxStore.getState().balance <= -MAX_LOSS * getConfig().betUnit,
 };

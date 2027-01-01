@@ -13,5 +13,6 @@ export interface MethodConfig {
   maxSixains: number; // SDC : sixains joués en même temps
   martingale: Martingale; // Tiers sur Sixains et sur Chevaux
   risk: RiskLevel; // Tiers sur Sixains et sur Chevaux
+  videoProgression: boolean; // Tiers sur Chevaux : une pièce de plus par palier
   isConfigured: boolean;
 }

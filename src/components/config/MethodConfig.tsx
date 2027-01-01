@@ -16,6 +16,7 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
   const { updateMethodConfig, getMethodConfig, methods, pendingMethods } = useRouletteStore()
   const [config, setConfig] = useState(getMethodConfig(methodId))
   const edit = (changes: Partial<typeof config>) => setConfig({ ...config, ...changes })
+  const isVideo = methodId === 'chevaux' && config.videoProgression
   const isValid = config.betUnit > 0 && config.maxSixains > 0
 
   // Chevrons : uniquement entre les méthodes cochées
@@ -89,26 +90,37 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
             <>
               <Field label="Martingale">
                 <select
-                  value={config.martingale}
-                  onChange={(e) => edit({ martingale: e.target.value as Martingale })}
+                  value={isVideo ? 'video' : config.martingale}
+                  onChange={({ target: { value } }) =>
+                    edit(
+                      value === 'video'
+                        ? { videoProgression: true }
+                        : { videoProgression: false, martingale: value as Martingale }
+                    )
+                  }
                   className={inputStyle}
                 >
+                  {methodId === 'chevaux' && (
+                    <option value="video">Celle de la vidéo</option>
+                  )}
                   <option value="progressive">Progressive</option>
                   <option value="classique">Classique</option>
                   <option value="dalembert">D'Alembert</option>
                 </select>
               </Field>
-              <Field label="Niveau de risque">
-                <select
-                  value={config.risk}
-                  onChange={(e) => edit({ risk: e.target.value as RiskLevel })}
-                  className={inputStyle}
-                >
-                  <option value="bas">Bas</option>
-                  <option value="moyen">Moyen</option>
-                  <option value="haut">Haut</option>
-                </select>
-              </Field>
+              {!isVideo && (
+                <Field label="Niveau de risque">
+                  <select
+                    value={config.risk}
+                    onChange={(e) => edit({ risk: e.target.value as RiskLevel })}
+                    className={inputStyle}
+                  >
+                    <option value="bas">Bas</option>
+                    <option value="moyen">Moyen</option>
+                    <option value="haut">Haut</option>
+                  </select>
+                </Field>
+              )}
             </>
           )}
         </div>

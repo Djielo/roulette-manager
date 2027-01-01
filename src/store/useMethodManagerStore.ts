@@ -34,6 +34,14 @@ const getResult = (methodId: string): number => {
   return Number((current - initial).toFixed(2));
 };
 
+// La méthode a atteint son bénéfice, ou s'arrête d'elle-même
+const isGameOver = (methodId: string): boolean => {
+  const { getTarget, isFinished } = getEngine(methodId);
+  const result = getResult(methodId);
+  const isWon = getTarget ? result >= getTarget() : result > 0;
+  return isWon || Boolean(isFinished?.());
+};
+
 const DEFAULT_STATE: StoreState = {
   running: [],
   waiting: [],
@@ -168,11 +176,8 @@ export const useMethodManagerStore = create<StoreState & StoreActions>(
 
         if (useAppManagerStore.getState().checkLimits()) return;
 
-        // Une méthode s'arrête dès qu'elle est en bénéfice, les autres continuent
-        const finished = running.filter(
-          ({ methodId }) =>
-            getResult(methodId) > 0 || getEngine(methodId).isFinished?.()
-        );
+        // Une méthode s'arrête une fois son bénéfice atteint, les autres continuent
+        const finished = running.filter((game) => isGameOver(game.methodId));
         finished.forEach(finishGame);
 
         if (useCommonMethodsStore.getState().semiAuto) startReadyMethods();

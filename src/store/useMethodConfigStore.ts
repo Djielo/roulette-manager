@@ -16,6 +16,7 @@ const DEFAULT_METHOD_CONFIG: MethodConfig = {
   maxSixains: 3,
   martingale: 'progressive',
   risk: 'bas',
+  videoProgression: true,
   isConfigured: false,
 };
 
