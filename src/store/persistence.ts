@@ -6,6 +6,7 @@ import { useChevauxStore } from "./useChevauxStore";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodCapitalStore } from "./useMethodCapitalStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
+import { useRobyStore } from "./useRobyStore";
 import { useSdcStore } from "./useSdcStore";
 import { useSixainsStore } from "./useSixainsStore";
 import { useSuiveuseStore } from "./useSuiveuseStore";
@@ -27,6 +28,7 @@ const STORES: Record<string, StoreApi<object>> = {
   booster: useBoosterStore,
   yantra: useYantraStore,
   suiveuse: useSuiveuseStore,
+  roby: useRobyStore,
 };
 
 const restore = () => {

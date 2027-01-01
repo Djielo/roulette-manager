@@ -2,6 +2,7 @@ import { FC } from "react";
 import BoosterMethod from "./BoosterMethod";
 import ChasseMethod from "./ChasseMethod";
 import ChevauxMethod from "./ChevauxMethod";
+import RobyMethod from "./RobyMethod";
 import SDCMethod from "./SDCMethod";
 import SixainsMethod from "./SixainsMethod";
 import SuiveuseMethod from "./SuiveuseMethod";
@@ -17,4 +18,5 @@ export const PANELS: Record<string, FC<PanelProps>> = {
   booster: BoosterMethod,
   yantra: YantraMethod,
   suiveuse: SuiveuseMethod,
+  roby: RobyMethod,
 };

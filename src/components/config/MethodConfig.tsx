@@ -1,6 +1,6 @@
 import { FC, useState } from 'react'
 import { useRouletteStore } from '../../store/useRouletteStore'
-import { Martingale, RiskLevel, YantraBets } from '../../types/methodsTypes'
+import { Martingale, RiskLevel, RobyGap, RobyRecovery, YantraBets } from '../../types/methodsTypes'
 import Field from '../shared/Field'
 import NumberField from '../shared/NumberField'
 import { formatEuros } from '../../utils/rouletteUtils'
@@ -30,6 +30,20 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
 
   const save = () => updateMethodConfig(methodId, config)
 
+  const renderMinGain = () => (
+    <Field
+      label={`Gain minimum voulu, en pièces (${formatEuros(
+        config.minGain * config.betUnit
+      )})`}
+    >
+      <NumberField
+        value={config.minGain}
+        onChange={(minGain) => edit({ minGain })}
+        className={inputStyle}
+      />
+    </Field>
+  )
+
   const renderChevron = (direction: 1 | -1) => {
     const target = pendingMethods[index + direction]
     return (
@@ -50,7 +64,7 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60">
-      <div className="bg-roulette-navy border-2 border-roulette-gold/30 p-6 rounded-lg w-96 max-w-[calc(100vw-2rem)]">
+      <div className="bg-roulette-navy border-2 border-roulette-gold/30 p-6 rounded-lg w-96 max-w-[calc(100vw-2rem)] max-h-[95vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           {canNavigate && renderChevron(-1)}
           <div className={canNavigate ? 'text-center' : ''}>
@@ -91,6 +105,44 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
             </Field>
           )}
 
+          {methodId === 'roby' && (
+            <>
+              <Field label="Écart à atteindre pour jouer un numéro">
+                <select
+                  value={config.robyGap}
+                  onChange={(e) => edit({ robyGap: e.target.value as RobyGap })}
+                  className={inputStyle}
+                >
+                  <option value="mini">Mini</option>
+                  <option value="moyen">Moyen</option>
+                  <option value="maxi">Maxi</option>
+                </select>
+              </Field>
+              <Field label="Pas sorti en 7 tours : douzaine et colonne">
+                <select
+                  value={config.robyRecovery}
+                  onChange={(e) =>
+                    edit({ robyRecovery: e.target.value as RobyRecovery })
+                  }
+                  className={inputStyle}
+                >
+                  <option value="profit">Jusqu'au bénéfice</option>
+                  <option value="tours">7 tours maximum</option>
+                  <option value="none">Ne pas les jouer</option>
+                </select>
+              </Field>
+              {renderMinGain()}
+              <p className="text-white/70 text-sm">
+                L'écart : les tours entre deux sorties d'un même numéro, dans la
+                session.
+                {config.robyRecovery !== 'none' &&
+                  " Douzaine et colonne ont chacune leur mise : +1 pièce si elle perd, −1 si elle gagne."}
+                {config.robyRecovery === 'profit' &&
+                  " On continue jusqu'à rembourser les pertes du numéro : les mises peuvent devenir très grosses."}
+              </p>
+            </>
+          )}
+
           {methodId === 'suiveuse' && (
             <>
               <Field label="Montée des mises">
@@ -104,17 +156,7 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
                 </select>
               </Field>
               {config.isGainBased && (
-                <Field
-                  label={`Gain minimum voulu, en pièces (${formatEuros(
-                    config.minGain * config.betUnit
-                  )})`}
-                >
-                  <NumberField
-                    value={config.minGain}
-                    onChange={(minGain) => edit({ minGain })}
-                    className={inputStyle}
-                  />
-                </Field>
+                renderMinGain()
               )}
               <p className="text-white/70 text-sm">
                 {config.isGainBased

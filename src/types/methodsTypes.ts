@@ -9,6 +9,8 @@ export type Martingale = 'progressive' | 'classique' | 'dalembert';
 export type RiskLevel = 'bas' | 'moyen' | 'haut';
 
 export type YantraBets = 'pleins' | 'carres' | 'both';
+export type RobyGap = 'mini' | 'moyen' | 'maxi';
+export type RobyRecovery = 'profit' | 'tours' | 'none';
 
 export interface MethodConfig {
   betUnit: number;
@@ -20,6 +22,8 @@ export interface MethodConfig {
   yantraGrid: number; // Yantra : grille 1 à 3
   yantraTours: number; // Yantra : tours joués au maximum par partie
   isGainBased: boolean; // Suiveuse : mises calculées pour un gain minimum
-  minGain: number; // Suiveuse : ce gain minimum, en pièces
+  minGain: number; // Suiveuse et Roby : gain minimum par partie, en pièces
+  robyGap: RobyGap; // Roby : écart à atteindre pour jouer un numéro
+  robyRecovery: RobyRecovery; // Roby : durée de l'étape douzaine et colonne
   isConfigured: boolean;
 }

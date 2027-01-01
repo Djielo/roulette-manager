@@ -22,6 +22,8 @@ const DEFAULT_METHOD_CONFIG: MethodConfig = {
   yantraTours: 5,
   isGainBased: false,
   minGain: 10,
+  robyGap: 'moyen',
+  robyRecovery: 'profit',
   isConfigured: false,
 };
 
