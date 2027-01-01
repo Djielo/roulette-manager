@@ -4,7 +4,7 @@ import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodConfigStore } from "./useMethodConfigStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
 import { getWaitSeconds } from "./useSettingsStore";
-import { formatEuros } from "../utils/rouletteUtils";
+import { formatEuros, round } from "../utils/rouletteUtils";
 
 export interface Capital {
   initial: number; // Capital au début de la session
@@ -69,6 +69,7 @@ export interface StoreState {
   // la fin toute proche
   timeUpOpen: "ask" | "warning" | null;
   overtimeWarned: boolean;
+  riskyStake: number | null; // Mises à confirmer : elles dépassent la perte max
   overtimeRemaining: number; // Temps supplémentaire restant (secondes)
   timeUpMuted: boolean; // Ne plus le demander pendant cette session
   validationErrors: string[];
@@ -90,6 +91,8 @@ export interface StoreActions {
   continueSession: (mute: boolean) => void;
   stopSession: (reason: StopReason) => void;
   checkLimits: () => boolean;
+  askRisk: (stake: number) => boolean;
+  acceptRisk: () => void;
   reset: () => void;
   getStartErrors: () => StartError[];
   setSetupStep: (step: number | null) => void;
@@ -148,6 +151,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     pauseRemaining: MAX_PAUSE / 1000,
     timeUpOpen: null,
     overtimeWarned: false,
+    riskyStake: null,
     overtimeRemaining: MAX_OVERTIME / 1000,
     timeUpMuted: false,
     validationErrors: [],
@@ -212,6 +216,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         pauseRemaining: MAX_PAUSE / 1000,
         timeUpOpen: null,
         overtimeWarned: false,
+        riskyStake: null,
         overtimeRemaining: MAX_OVERTIME / 1000,
         timeUpMuted: false,
         timer: {
@@ -313,7 +318,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
 
     // À l'ouverture de la page : reprend la session si elle n'est pas finie
     resumeSession: () => {
-      const { isPlaying, pausedAt, timeUpOpen } = get();
+      const { isPlaying, pausedAt, timeUpOpen, riskyStake } = get();
       set({ validationErrors: [], notice: null });
       get().setSetupStep(isPlaying ? null : SETUP_STEPS.capital);
       if (!isPlaying) return;
@@ -322,7 +327,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         return;
       }
       get().runTimer();
-      if (timeUpOpen) return;
+      if (timeUpOpen || riskyStake !== null) return;
       // Le temps s'est écoulé page fermée : on demande avant de rejouer
       const { isCatchingUp, takeBetsBack } = useMethodManagerStore.getState();
       if (!isCatchingUp && get().askTimeUp()) {
@@ -347,6 +352,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         pausedAt: null,
         sessionLocked: false,
         timeUpOpen: null,
+        riskyStake: null,
         notice: STOP_MESSAGES[reason],
         session: {
           ...get().session,
@@ -370,6 +376,22 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         return true;
       }
       return false;
+    },
+
+    // Si ces mises étaient toutes perdues, la perte max serait-elle dépassée ?
+    // Dans ce cas, on prévient avant de les poser. Renvoie true si la fenêtre
+    // est affichée.
+    askRisk: (stake) => {
+      const { capital, limits } = get();
+      const lowest = capital.initial * (1 - limits.maxLoss / 100);
+      if (round(capital.current - stake) >= round(lowest)) return false;
+      set({ riskyStake: stake });
+      return true;
+    },
+
+    acceptRisk: () => {
+      set({ riskyStake: null });
+      useMethodManagerStore.getState().putBets(true);
     },
 
     // Efface ce qui concerne la session ; capital et réglages ne bougent pas

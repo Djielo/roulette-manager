@@ -12,6 +12,7 @@ import { formatDuration, formatEuros, formatEvolution } from "../../utils/roulet
 import { useWaitSeconds } from "../../hooks/useWaitSeconds";
 import MethodStats from "../stats/MethodStats";
 import SessionTrends from "../stats/SessionTrends";
+import RiskModal from "./RiskModal";
 import TimeUpModal from "./TimeUpModal";
 
 const MethodManager: FC = () => {
@@ -34,6 +35,7 @@ const MethodManager: FC = () => {
     reset,
     stopSession,
     timeUpOpen,
+    riskyStake,
     overtimeRemaining,
     sessionLocked,
     isPlaying,
@@ -356,7 +358,11 @@ const MethodManager: FC = () => {
         </ConfirmModal>
       )}
 
-      {timeUpOpen && <TimeUpModal />}
+      {timeUpOpen ? (
+        <TimeUpModal />
+      ) : (
+        riskyStake !== null && <RiskModal stake={riskyStake} />
+      )}
 
       <SetupModal onConfigure={setConfigMethodId} />
 

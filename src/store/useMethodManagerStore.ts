@@ -24,7 +24,7 @@ export interface StoreActions {
   startSession: () => void;
   finishGames: () => void;
   toggleCatchUp: () => void;
-  putBets: () => void;
+  putBets: (isAccepted?: boolean) => void;
   takeBetsBack: () => void;
   playNumber: (number: number) => void;
 }
@@ -52,11 +52,18 @@ const DEFAULT_STATE: StoreState = {
 
 export const useMethodManagerStore = create<StoreState & StoreActions>(
   (set, get) => {
-    const putBets = () => {
+    // isAccepted : le joueur accepte de risquer plus que sa perte max
+    const putBets = (isAccepted = false) => {
       const running = get().running.map((game) => ({
         ...game,
         bets: getEngine(game.methodId).getBets(),
       }));
+      const stake = running
+        .flatMap((game) => game.bets)
+        .reduce((sum, bet) => sum + bet.amount, 0);
+      if (stake > 0 && !isAccepted) {
+        if (useAppManagerStore.getState().askRisk(stake)) return;
+      }
       set({ running });
       const { deductBets } = useMethodCapitalStore.getState();
       if (!running.every((game) => deductBets(game.methodId, game.bets))) {
