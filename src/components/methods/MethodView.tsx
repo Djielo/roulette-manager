@@ -5,7 +5,7 @@ import WaitCountdown from "../shared/WaitCountdown";
 import RouletteTable from "../roulette/RouletteTable";
 import { PANELS } from "./panels";
 import SemiAutoView from "./SemiAutoView";
-import { formatEvolution, formatEuros } from "../../utils/rouletteUtils";
+import { formatEvolution, formatEuros, round } from "../../utils/rouletteUtils";
 
 const MethodView: FC = () => {
   const store = useRouletteStore();
@@ -17,9 +17,10 @@ const MethodView: FC = () => {
   const methodCapital = activeMethod
     ? store.methodCapital[activeMethod.id]
     : null;
-  // Évolution de la méthode en cours (celle de la session est à gauche)
+  // Évolution de la méthode en cours (celle de la session est à gauche),
+  // sans compter les mises posées comme perdues
   const evolution = methodCapital
-    ? methodCapital.current - methodCapital.initial
+    ? round(methodCapital.current + methodCapital.stake - methodCapital.initial)
     : 0;
   const evolutionPercentage = methodCapital?.initial
     ? (evolution / methodCapital.initial) * 100

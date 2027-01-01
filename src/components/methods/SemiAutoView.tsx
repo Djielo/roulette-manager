@@ -1,7 +1,7 @@
 import { FC } from "react";
 import { useRouletteStore } from "../../store/useRouletteStore";
 import { PANELS } from "./panels";
-import { formatEuros } from "../../utils/rouletteUtils";
+import { formatEuros, round } from "../../utils/rouletteUtils";
 
 // Semi-automatique : une carte par méthode en jeu
 const SemiAutoView: FC = () => {
@@ -20,8 +20,8 @@ const SemiAutoView: FC = () => {
     <div className="grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
       {running.map(({ methodId }) => {
         const Panel = PANELS[methodId];
-        const { initial, current } = methodCapital[methodId];
-        const result = current - initial;
+        const { initial, current, stake } = methodCapital[methodId];
+        const result = round(current + stake - initial); // Mises posées non perdues
         return (
           <div
             key={methodId}
@@ -33,7 +33,7 @@ const SemiAutoView: FC = () => {
               </span>
               <span
                 className={`whitespace-nowrap ${
-                  result > -0.005 ? "text-green-500" : "text-red-500"
+                  result >= 0 ? "text-green-500" : "text-red-500"
                 }`}
               >
                 {formatEuros(result, true)}

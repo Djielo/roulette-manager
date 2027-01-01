@@ -8,7 +8,12 @@ import MethodsModal from "../modal/MethodsModal";
 import SetupModal from "../setup/SetupModal";
 import ConfirmModal from "../shared/ConfirmModal";
 import NumberField from "../shared/NumberField";
-import { formatDuration, formatEuros, formatEvolution } from "../../utils/rouletteUtils";
+import {
+  formatDuration,
+  formatEuros,
+  formatEvolution,
+  round,
+} from "../../utils/rouletteUtils";
 import { useWaitSeconds } from "../../hooks/useWaitSeconds";
 import MethodStats from "../stats/MethodStats";
 import SessionTrends from "../stats/SessionTrends";
@@ -61,6 +66,8 @@ const MethodManager: FC = () => {
   const stake = running
     .flatMap((game) => game.bets)
     .reduce((sum, bet) => sum + bet.amount, 0);
+  // Les mises posées ne sont pas encore perdues : elles ont leur propre case
+  const evolution = round(capital.evolution.amount + stake);
 
   return (
     <div className="contents large:flex flex-col h-full gap-4 court:gap-3">
@@ -98,14 +105,14 @@ const MethodManager: FC = () => {
               <div className="p-2 court:p-1 bg-roulette-navy border border-roulette-gold/30 rounded text-white">
                 <span
                   className={
-                    capital.evolution.amount >= 0
+                    evolution >= 0
                       ? "text-green-500"
                       : "text-red-500"
                   }
                 >
                   {formatEvolution(
-                    capital.evolution.amount,
-                    capital.evolution.percentage
+                    evolution,
+                    capital.initial ? (evolution / capital.initial) * 100 : 0
                   )}
                 </span>
               </div>
