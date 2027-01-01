@@ -1,7 +1,7 @@
 // Une mise posée sur le tapis pour le prochain numéro
 export interface Bet {
-  type: "number" | "cheval" | "sixain" | "dozen" | "column";
-  value: number; // Numéro (le plus petit pour un cheval), sixain (1 à 6), douzaine ou colonne (1 à 3)
+  type: "number" | "cheval" | "carre" | "sixain" | "dozen" | "column";
+  value: number; // Numéro (le plus petit d'un cheval ou carré), sixain (1 à 6), douzaine ou colonne (1 à 3)
   amount: number;
 }
 
@@ -12,6 +12,7 @@ export interface MethodEngine {
   next: (number: number) => void; // Un numéro vient de sortir
   observe: () => void; // Un numéro est sorti sans être joué
   getMaxBets: () => number; // Emplacements à couvrir au maximum par tour
+  isReady?: () => boolean; // Semi-automatique : peut se lancer
   getTarget?: () => number; // Bénéfice à atteindre ; sinon le moindre suffit
   isFinished?: () => boolean; // Fin propre à la méthode, même sans bénéfice
 }

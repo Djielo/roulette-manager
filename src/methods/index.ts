@@ -1,3 +1,4 @@
+import { boosterEngine } from "../store/useBoosterStore";
 import { chasseEngine } from "../store/useChasseStore";
 import { chevauxEngine } from "../store/useChevauxStore";
 import { sdcEngine } from "../store/useSdcStore";
@@ -11,4 +12,5 @@ export const getEngine = (methodId: string): MethodEngine =>
     sdc: sdcEngine,
     sixains: sixainsEngine,
     chevaux: chevauxEngine,
+    booster: boosterEngine,
   }[methodId] as MethodEngine);

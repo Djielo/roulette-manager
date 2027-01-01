@@ -1,4 +1,5 @@
 import { FC } from "react";
+import BoosterMethod from "./BoosterMethod";
 import ChasseMethod from "./ChasseMethod";
 import ChevauxMethod from "./ChevauxMethod";
 import SDCMethod from "./SDCMethod";
@@ -11,4 +12,5 @@ export const PANELS: Record<string, FC<PanelProps>> = {
   sdc: SDCMethod,
   sixains: SixainsMethod,
   chevaux: ChevauxMethod,
+  booster: BoosterMethod,
 };

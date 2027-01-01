@@ -111,7 +111,7 @@ export const useMethodManagerStore = create<StoreState & StoreActions>(
       };
 
       const ready = pendingMethods
-        .filter((id) => !isRunning(id))
+        .filter((id) => !isRunning(id) && (getEngine(id).isReady?.() ?? true))
         .map((id) => {
           getEngine(id).start(); // Relit les derniers numéros sortis
           return {

@@ -1,5 +1,6 @@
 import { StoreApi } from "zustand";
 import { useAppManagerStore } from "./useAppManagerStore";
+import { useBoosterStore } from "./useBoosterStore";
 import { useChasseStore } from "./useChasseStore";
 import { useChevauxStore } from "./useChevauxStore";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
@@ -21,6 +22,7 @@ const STORES: Record<string, StoreApi<object>> = {
   sdc: useSdcStore,
   sixains: useSixainsStore,
   chevaux: useChevauxStore,
+  booster: useBoosterStore,
 };
 
 const restore = () => {
