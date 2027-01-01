@@ -1,5 +1,6 @@
 import { FC, useState } from "react";
 import { NO_STATS, useCommonMethodsStore } from "../../store/useCommonMethodsStore";
+import { formatEuros, formatPercent } from "../../utils/rouletteUtils";
 
 // Parties terminées de chaque méthode
 const MethodStats: FC = () => {
@@ -35,7 +36,7 @@ const MethodStats: FC = () => {
             const { wins, losses, draws, profit } = stats[id] ?? NO_STATS;
             const played = wins + losses + draws;
             const percent = (count: number) =>
-              played ? ` (${Math.round((count / played) * 100)}%)` : "";
+              played ? ` (${formatPercent(Math.round((count / played) * 100))})` : "";
 
             return (
               <tr key={id} className="border-t border-roulette-gold/20">
@@ -55,8 +56,7 @@ const MethodStats: FC = () => {
                     profit > -0.005 ? "text-green-500" : "text-red-500"
                   }`}
                 >
-                  {profit > -0.005 ? "+" : "-"}
-                  {Math.abs(profit).toFixed(2)}€
+                  {formatEuros(profit, true)}
                 </td>
               </tr>
             );

@@ -4,6 +4,7 @@ import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea
 import { getEngine } from '../../methods'
 import { Method } from '../../types/methodsTypes'
 import { useRouletteStore } from '../../store/useRouletteStore'
+import { formatEuros } from '../../utils/rouletteUtils'
 
 interface MethodsListProps {
   onConfigure?: (id: string) => void // Affiche l'engrenage de chaque méthode
@@ -90,7 +91,7 @@ const MethodsList: FC<MethodsListProps> = ({ onConfigure }) => {
                       <div className="flex items-center gap-2">
                         {getMethodConfig(method.id).isConfigured && (
                           <span className="text-green-500 text-sm">
-                            {String(getMethodConfig(method.id).betUnit).replace('.', ',')}€ ✓
+                            {formatEuros(getMethodConfig(method.id).betUnit)} ✓
                           </span>
                         )}
                         <button

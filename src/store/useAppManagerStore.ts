@@ -4,6 +4,7 @@ import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodConfigStore } from "./useMethodConfigStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
 import { getWaitSeconds } from "./useSettingsStore";
+import { formatEuros } from "../utils/rouletteUtils";
 
 export interface Capital {
   initial: number; // Capital au début de la session
@@ -178,7 +179,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       // Il manque un réglage : on ouvre la préparation à la bonne étape
       const [error] = get().getStartErrors();
       if (error) {
-        set({ setupStep: error.step });
+        get().setSetupStep(error.step);
         return;
       }
 
@@ -275,11 +276,8 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     // À l'ouverture de la page : reprend la session si elle n'est pas finie
     resumeSession: () => {
       const { isPlaying, pausedAt, timeUpOpen } = get();
-      set({
-        validationErrors: [],
-        notice: null,
-        setupStep: isPlaying ? null : SETUP_STEPS.capital,
-      });
+      set({ validationErrors: [], notice: null });
+      get().setSetupStep(isPlaying ? null : SETUP_STEPS.capital);
       if (!isPlaying) return;
       if (pausedAt) {
         get().runTimer(); // Toujours en pause, dans la limite autorisée
@@ -353,13 +351,13 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         errors.push({ step, message });
 
       if (capital.current < 30) {
-        add(SETUP_STEPS.capital, "Le capital de départ doit être d'au moins 30€");
+        add(SETUP_STEPS.capital, `Le capital de départ doit être d'au moins ${formatEuros(30)}`);
       }
       if (timer.duration <= 0) {
         add(SETUP_STEPS.capital, "Le temps de jeu doit être positif");
       }
       if (limits.maxLoss <= 0 || limits.maxLoss > 100) {
-        add(SETUP_STEPS.capital, "La perte maximale doit être comprise entre 0 et 100 %");
+        add(SETUP_STEPS.capital, "La perte maximale doit être comprise entre 0 et 100\u202f%");
       }
       if (limits.targetProfit <= 0) {
         add(SETUP_STEPS.capital, "L'objectif de gain doit être positif");
@@ -381,7 +379,11 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       return errors;
     },
 
-    setSetupStep: (step) => set({ setupStep: step }),
+    setSetupStep: (step) => {
+      // On prépare la prochaine session : elle part du capital actuel
+      if (step !== null) get().setCapital("initial", get().capital.current);
+      set({ setupStep: step });
+    },
     showError: (message) => set({ validationErrors: [message] }),
     clearValidationErrors: () => set({ validationErrors: [] }),
     clearNotice: () => set({ notice: null }),

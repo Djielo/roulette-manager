@@ -8,6 +8,7 @@ import {
 import { useMethodConfigStore } from "../../store/useMethodConfigStore";
 import PanelHeader from "./PanelHeader";
 import { PanelProps } from "./types";
+import { formatEuros } from "../../utils/rouletteUtils";
 
 const BoosterMethod: FC<PanelProps> = ({ compact }) => {
   const { step, dozens, sixains, carres } = useBoosterStore();
@@ -44,7 +45,7 @@ const BoosterMethod: FC<PanelProps> = ({ compact }) => {
         {groups.map(({ label, pieces, values }) => (
           <div key={label}>
             <div className="text-white/70">
-              {label}, {(betUnit * pieces).toFixed(2)}€ chacun
+              {label}, {formatEuros(betUnit * pieces)} chacun
               {label === "Douzaines" && "e"}
             </div>
             <div className="flex flex-wrap gap-1">

@@ -25,6 +25,24 @@ export const formatDuration = (seconds: number): string => {
 // Arrondi au centime
 export const round = (value: number): number => Number(value.toFixed(2));
 
+// Affichage des nombres, le même partout : virgule, et espace avant l'unité
+const SPACE = "\u202f"; // Espace fine qui ne coupe pas la ligne
+export const formatNumber = (value: number): string =>
+  String(round(value)).replace(".", ",");
+export const formatPercent = (value: number): string =>
+  `${formatNumber(value)}${SPACE}%`;
+// signed : ajoute un « + » devant les montants positifs
+export const formatEuros = (value: number, signed = false): string => {
+  const sign = round(value) < 0 ? "-" : signed ? "+" : "";
+  const amount = Math.abs(round(value)).toFixed(2).replace(".", ",");
+  return `${sign}${amount}${SPACE}€`;
+};
+// Gain ou perte, avec son pourcentage arrondi au dixième
+export const formatEvolution = (amount: number, percentage: number): string =>
+  `${formatEuros(amount, true)} (${formatPercent(
+    Number(percentage.toFixed(1))
+  )})`;
+
 // Sixain (1 à 6), douzaine et colonne (1 à 3) ; null pour 0 et 00
 const isZero = (number: number) => number === 0 || number === 37;
 export const getSixain = (number: number) =>

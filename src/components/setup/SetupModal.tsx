@@ -9,6 +9,7 @@ import TableChoice from "../roulette/TableChoice";
 import Field from "../shared/Field";
 import NumberField from "../shared/NumberField";
 import WaitCountdown from "../shared/WaitCountdown";
+import { formatEuros, formatPercent } from "../../utils/rouletteUtils";
 
 const TITLES: Record<number, string> = {
   [SETUP_STEPS.capital]: "Gestion du capital et de la sécurité",
@@ -18,7 +19,6 @@ const TITLES: Record<number, string> = {
 };
 
 const inputStyle = "bg-roulette-roi text-white text-base p-2 rounded w-full";
-const formatNumber = (value: number) => String(value).replace(".", ",");
 
 // Préparation de la session, bloc par bloc, jusqu'au bouton Démarrer
 const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
@@ -64,13 +64,13 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
   };
 
   const summary = [
-    ["Capital", `${formatNumber(store.capital.current)}€`],
+    ["Capital", formatEuros(store.capital.current)],
     ["Temps d'une session", `${store.timer.duration} min`],
-    ["Perte max", `${formatNumber(store.limits.maxLoss)}%`],
-    ["Objectif gain", `${formatNumber(store.limits.targetProfit)}%`],
+    ["Perte max", formatPercent(store.limits.maxLoss)],
+    ["Objectif gain", formatPercent(store.limits.targetProfit)],
     ...selected.map((m) => [
       m.name,
-      `mise ${formatNumber(store.getMethodConfig(m.id).betUnit)}€`,
+      `mise ${formatEuros(store.getMethodConfig(m.id).betUnit)}`,
     ]),
     store.semiAuto
       ? ["Semi-automatique", `${store.maxRunning} en même temps au maximum`]
@@ -113,9 +113,9 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
         <div className="mb-6">
           {step === SETUP_STEPS.capital && (
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Capital initial (€)">
+              <Field label="Capital initial">
                 <NumberField
-                  decimal
+                  euros
                   value={store.capital.current}
                   min={30}
                   onChange={edit((value) => store.setCapital("initial", value))}

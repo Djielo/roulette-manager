@@ -1,6 +1,7 @@
 import { FC } from "react";
 import { useRouletteStore } from "../../store/useRouletteStore";
 import { PANELS } from "./panels";
+import { formatEuros } from "../../utils/rouletteUtils";
 
 // Semi-automatique : une carte par méthode en jeu
 const SemiAutoView: FC = () => {
@@ -35,8 +36,7 @@ const SemiAutoView: FC = () => {
                   result > -0.005 ? "text-green-500" : "text-red-500"
                 }`}
               >
-                {result > -0.005 ? "+" : "-"}
-                {Math.abs(result).toFixed(2)}€
+                {formatEuros(result, true)}
               </span>
             </div>
             <Panel compact />

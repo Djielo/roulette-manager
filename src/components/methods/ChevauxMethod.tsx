@@ -6,6 +6,7 @@ import {
 } from "../../store/useChevauxStore";
 import PanelHeader from "./PanelHeader";
 import { PanelProps } from "./types";
+import { formatEuros } from "../../utils/rouletteUtils";
 
 const ChevauxMethod: FC<PanelProps> = ({ compact }) => {
   const { chevaux, level } = useChevauxStore();
@@ -15,9 +16,9 @@ const ChevauxMethod: FC<PanelProps> = ({ compact }) => {
     <div className={compact ? "" : "p-4 court:p-1"}>
       <PanelHeader compact={compact} phase={isPlaying ? "Jeu" : "Observation"}>
         {isPlaying
-          ? `${chevaux.length} sur ${MAX_CHEVAUX} chevaux, ${getChevalBet(
-              level
-            ).toFixed(2)}€ chacun (palier ${level})`
+          ? `${chevaux.length} sur ${MAX_CHEVAUX} chevaux, ${formatEuros(
+              getChevalBet(level)
+            )} chacun (palier ${level})`
           : "On attend un numéro autre que zéro"}
       </PanelHeader>
 

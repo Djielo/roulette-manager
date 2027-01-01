@@ -64,9 +64,9 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
         </div>
 
         <div className="mb-4 space-y-4">
-          <Field label="Mise de base (€)">
+          <Field label="Mise de base">
             <NumberField
-              decimal
+              euros
               step={0.1}
               min={0.1}
               value={config.betUnit}

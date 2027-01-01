@@ -20,9 +20,15 @@ export default {
         'roulette-red': '#7f1d1d',
         'roulette-black': '#0f172a',
         'roulette-text-green': '#14532d',
-        'roulette-sixain': '#4cff00',
-        'roulette-carre': '#00ffff',
-        'roulette-transversale': '#b200ff',
+        // Jetons : du rouge (1 numéro couvert) au vert (18 numéros)
+        'jeton-plein': '#c81e1e',
+        'jeton-cheval': '#ff5a1f',
+        'jeton-transversale': '#ff9f0a',
+        'jeton-carre': '#ffb655',
+        'jeton-sixain': '#fde047',
+        'jeton-douzaine': '#00ffff',
+        'jeton-colonne': '#00ffff',
+        'jeton-simple': '#16a34a',
       },
       gridTemplateColumns: {
         // 0/00 + 12 colonnes de numéros + C1/C2/C3

@@ -5,6 +5,7 @@ import WaitCountdown from "../shared/WaitCountdown";
 import RouletteTable from "../roulette/RouletteTable";
 import { PANELS } from "./panels";
 import SemiAutoView from "./SemiAutoView";
+import { formatEvolution, formatEuros } from "../../utils/rouletteUtils";
 
 const MethodView: FC = () => {
   const store = useRouletteStore();
@@ -103,13 +104,7 @@ const MethodView: FC = () => {
                 Capital Initial
               </div>
               <div className="text-white">
-                {methodCapital
-                  ? `${
-                      typeof methodCapital.initial === "number"
-                        ? methodCapital.initial.toFixed(2)
-                        : "0.00"
-                    }€`
-                  : "N/A"}
+                {methodCapital ? formatEuros(methodCapital.initial) : "N/A"}
               </div>
             </div>
             <div className="bg-roulette-roi p-2 court:p-1 rounded-lg flex-1">
@@ -121,13 +116,7 @@ const MethodView: FC = () => {
                   capitalChanged ? "bg-yellow-500/30 font-bold scale-110" : ""
                 }`}
               >
-                {methodCapital
-                  ? `${
-                      typeof methodCapital.current === "number"
-                        ? methodCapital.current.toFixed(2)
-                        : "0.00"
-                    }€`
-                  : "N/A"}
+                {methodCapital ? formatEuros(methodCapital.current) : "N/A"}
               </div>
             </div>
             <div className="bg-roulette-roi p-2 court:p-1 rounded-lg flex-1">
@@ -139,9 +128,7 @@ const MethodView: FC = () => {
                     : "text-red-500"
                 }`}
               >
-                {evolution >= 0 ? "+" : ""}
-                {evolution.toFixed(2)}€ (
-                {evolutionPercentage.toFixed(1)}%)
+                {formatEvolution(evolution, evolutionPercentage)}
               </div>
             </div>
           </div>

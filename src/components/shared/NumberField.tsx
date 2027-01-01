@@ -1,9 +1,11 @@
-import { FC, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { FC, KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { formatEuros, formatNumber } from "../../utils/rouletteUtils";
 
 interface NumberFieldProps {
   value: number;
   onChange: (value: number) => void;
-  decimal?: boolean; // Accepte les centimes, avec une virgule ou un point
+  decimal?: boolean; // Accepte deux chiffres après la virgule (ou le point)
+  euros?: boolean; // Montant : affiché « 59,50 € » hors saisie
   min?: number; // Limite basse des flèches
   max?: number; // Limite haute
   step?: number; // Pas des flèches
@@ -15,7 +17,8 @@ interface NumberFieldProps {
 const NumberField: FC<NumberFieldProps> = ({
   value,
   onChange,
-  decimal = false,
+  euros = false,
+  decimal = euros,
   min = 1,
   max = Infinity,
   step = 1,
@@ -24,6 +27,20 @@ const NumberField: FC<NumberFieldProps> = ({
 }) => {
   // Garde le texte tel qu'il est tapé pendant la saisie
   const [draft, setDraft] = useState<string | null>(null);
+  const [isFocused, setIsFocused] = useState(false);
+
+  // Le texte change en entrant dans le champ : on le sélectionne à nouveau
+  const inputRef = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (euros && isFocused) inputRef.current?.select();
+  }, [euros, isFocused]);
+
+  // Pendant la saisie, le montant reste sans son unité
+  const text = !euros
+    ? formatNumber(value)
+    : isFocused
+    ? value.toFixed(2).replace(".", ",")
+    : formatEuros(value);
 
   const handleChange = (text: string) => {
     if (!(decimal ? /^\d*([.,]\d{0,2})?$/ : /^\d*$/).test(text)) return;
@@ -60,13 +77,18 @@ const NumberField: FC<NumberFieldProps> = ({
   return (
     <div className="relative w-full">
       <input
+        ref={inputRef}
         type="text"
         inputMode={decimal ? "decimal" : "numeric"}
         disabled={disabled}
-        value={draft ?? String(value).replace(".", ",")}
+        value={draft ?? text}
         onChange={(e) => handleChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        onBlur={() => setDraft(null)}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => {
+          setDraft(null);
+          setIsFocused(false);
+        }}
         className={`${className} !pr-7 disabled:!text-gray-400 disabled:!border-gray-600 disabled:cursor-not-allowed`}
       />
       {!disabled && (

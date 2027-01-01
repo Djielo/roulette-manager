@@ -8,6 +8,7 @@ import PanelHeader from "./PanelHeader";
 import SixainCard from "./SixainCard";
 import SixainGrid from "./SixainGrid";
 import { PanelProps } from "./types";
+import { formatEuros } from "../../utils/rouletteUtils";
 
 const SixainsMethod: FC<PanelProps> = ({ compact }) => {
   const games = useSixainsStore((state) => state.games);
@@ -30,7 +31,7 @@ const SixainsMethod: FC<PanelProps> = ({ compact }) => {
             sixain={game.sixain}
             isPlaying={game.coup > 0}
             details={`absent ${game.absence}`}
-            bet={`${getSixainBet(game.coup).toFixed(2)}€`}
+            bet={formatEuros(getSixainBet(game.coup))}
             coup={`coup ${game.coup}`}
             balance={game.balance}
           />

@@ -1,4 +1,5 @@
 import { FC } from "react";
+import { formatEuros } from "../../utils/rouletteUtils";
 
 interface SixainCardProps {
   sixain: number;
@@ -38,7 +39,7 @@ const SixainCard: FC<SixainCardProps> = ({
             {bet} ({coup})
           </span>
           <span className={balance < 0 ? "text-red-400" : ""}>
-            {balance.toFixed(2)}€
+            {formatEuros(balance)}
           </span>
         </>
       ) : (

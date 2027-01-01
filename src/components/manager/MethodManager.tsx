@@ -8,7 +8,7 @@ import MethodsModal from "../modal/MethodsModal";
 import SetupModal from "../setup/SetupModal";
 import ConfirmModal from "../shared/ConfirmModal";
 import NumberField from "../shared/NumberField";
-import { formatDuration } from "../../utils/rouletteUtils";
+import { formatDuration, formatEuros, formatEvolution } from "../../utils/rouletteUtils";
 import { useWaitSeconds } from "../../hooks/useWaitSeconds";
 import MethodStats from "../stats/MethodStats";
 import SessionTrends from "../stats/SessionTrends";
@@ -64,7 +64,7 @@ const MethodManager: FC = () => {
                 Capital Initial:
               </label>
               <NumberField
-                decimal
+                euros
                 disabled={sessionLocked}
                 min={30}
                 value={capital.initial}
@@ -76,7 +76,7 @@ const MethodManager: FC = () => {
                 Capital Actuel:
               </label>
               <div className="p-2 court:p-1 bg-roulette-navy border border-roulette-gold/30 rounded text-white">
-                {capital.current.toFixed(2)}€
+                {formatEuros(capital.current)}
               </div>
             </div>
             <div>
@@ -91,9 +91,10 @@ const MethodManager: FC = () => {
                       : "text-red-500"
                   }
                 >
-                  {capital.evolution.amount >= 0 ? "+" : ""}
-                  {capital.evolution.amount.toFixed(2)}€ (
-                  {capital.evolution.percentage.toFixed(1)}%)
+                  {formatEvolution(
+                    capital.evolution.amount,
+                    capital.evolution.percentage
+                  )}
                 </span>
               </div>
             </div>
@@ -321,7 +322,7 @@ const MethodManager: FC = () => {
           {stake > 0 && (
             <>
               <p>
-                Vos dernières mises ({stake.toFixed(2)}€) seront remboursées.
+                Vos dernières mises ({formatEuros(stake)}) seront remboursées.
               </p>
               <p className="font-bold">
                 Si elles sont déjà posées au casino, attendez le numéro et

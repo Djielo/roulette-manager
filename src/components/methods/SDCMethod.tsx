@@ -8,6 +8,7 @@ import PanelHeader from "./PanelHeader";
 import SixainCard from "./SixainCard";
 import SixainGrid from "./SixainGrid";
 import { PanelProps } from "./types";
+import { formatEuros } from "../../utils/rouletteUtils";
 
 const SDCMethod: FC<PanelProps> = ({ compact }) => {
   const { remainingObservation, games } = useSdcStore();
@@ -34,7 +35,7 @@ const SDCMethod: FC<PanelProps> = ({ compact }) => {
               sixain={game.sixain}
               isPlaying
               details={`+ D${dozen.value} + C${column.value}`}
-              bet={`3 × ${bet.amount.toFixed(2)}€`}
+              bet={`3 × ${formatEuros(bet.amount)}`}
               coup={`coup ${game.coup}/${SDC_PROGRESSION.length}`}
               balance={game.balance}
             />
