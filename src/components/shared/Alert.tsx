@@ -3,8 +3,13 @@ import { FC, useEffect } from "react";
 import { useRouletteStore } from "../../store/useRouletteStore";
 
 const Alert: FC = () => {
-  const { validationErrors, clearValidationErrors, notice, clearNotice } =
-    useRouletteStore();
+  const {
+    validationErrors,
+    clearValidationErrors,
+    notice,
+    clearNotice,
+    isPlaying,
+  } = useRouletteStore();
 
   // Les erreurs disparaissent seules après 6 secondes
   useEffect(() => {
@@ -12,6 +17,13 @@ const Alert: FC = () => {
     const timer = setTimeout(clearValidationErrors, 6000);
     return () => clearTimeout(timer);
   }, [validationErrors, clearValidationErrors]);
+
+  // Le message de fin de session disparaît seul après 30 secondes
+  useEffect(() => {
+    if (!notice || isPlaying) return;
+    const timer = setTimeout(clearNotice, 30000);
+    return () => clearTimeout(timer);
+  }, [notice, isPlaying, clearNotice]);
 
   if (validationErrors.length === 0 && !notice) return null;
 

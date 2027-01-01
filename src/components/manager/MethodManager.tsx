@@ -39,6 +39,7 @@ const MethodManager: FC = () => {
     togglePlay,
     reset,
     stopSession,
+    clearNotice,
     timeUpOpen,
     riskyStake,
     overtimeRemaining,
@@ -55,14 +56,16 @@ const MethodManager: FC = () => {
   } = useRouletteStore();
   const waitSeconds = useWaitSeconds();
 
-  // Fin de l'attente : la prochaine session part du capital actuel
+  // Fin de l'attente : la prochaine session part du capital actuel, et le
+  // message de la session précédente disparaît
   const lastWaitRef = useRef(waitSeconds);
   useEffect(() => {
     if (lastWaitRef.current > 0 && waitSeconds === 0) {
       setCapital("initial", capital.current);
+      clearNotice();
     }
     lastWaitRef.current = waitSeconds;
-  }, [waitSeconds, capital, setCapital]);
+  }, [waitSeconds, capital, setCapital, clearNotice]);
   const stake = running
     .flatMap((game) => game.bets)
     .reduce((sum, bet) => sum + bet.amount, 0);
