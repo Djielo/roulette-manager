@@ -35,12 +35,11 @@ const ConfirmModal: FC<ConfirmModalProps> = ({
       <h3
         className={`mb-4 ${
           isAlert
-            ? "text-2xl font-bold uppercase text-center text-yellow-300"
+            ? "text-xl sm:text-2xl font-bold uppercase text-center text-yellow-300"
             : "text-xl text-roulette-gold"
         }`}
       >
-        {isAlert && <span className="block text-5xl mb-1">⚠️</span>}
-        {title}
+        {isAlert ? `⚠️ ${title} ⚠️` : title}
       </h3>
       <div
         className={`text-white space-y-3 mb-6 ${isAlert ? "text-base" : "text-sm"}`}
