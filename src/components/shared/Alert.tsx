@@ -30,26 +30,31 @@ const Alert: FC = () => {
   const renderMessage = (text: string, color: string, onClose: () => void) => (
     <div
       key={text}
-      className={`${color} border-2 text-white p-4 large:px-3 large:py-1.5 large:text-sm rounded-lg mb-2 shadow-xl font-bold flex justify-between gap-4`}
+      className={`relative pointer-events-auto ${color} p-5 rounded-lg text-lg sm:text-xl font-bold flex items-center justify-between gap-5`}
     >
+      {/* Bord qui clignote doucement */}
+      <div className="absolute -inset-2 rounded-xl border-[6px] border-current shadow-[0_0_40px_10px_rgba(250,204,21,0.7)] animate-pulse pointer-events-none" />
       <span>{text}</span>
-      <button onClick={onClose} aria-label="Fermer le message">
+      <button
+        onClick={onClose}
+        aria-label="Fermer le message"
+        className="text-2xl leading-none px-2 py-1"
+      >
         ✕
       </button>
     </div>
   );
 
+  // Au milieu de l'écran ; autour du message, la page reste cliquable
   return (
-    <div className="fixed top-14 right-4 large:top-2 large:right-16 z-[9999] w-96 large:w-auto max-w-[calc(100vw-2rem)] large:max-w-[calc(100vw-32rem)]">
-      {validationErrors.map((error) =>
-        renderMessage(error, "bg-red-900 border-red-500", clearValidationErrors)
-      )}
-      {notice &&
-        renderMessage(
-          notice,
-          "bg-roulette-roi border-roulette-gold",
-          clearNotice
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-6 pointer-events-none">
+      <div className="flex flex-col gap-6 max-w-xl">
+        {validationErrors.map((error) =>
+          renderMessage(error, "bg-red-700 text-white", clearValidationErrors)
         )}
+        {notice &&
+          renderMessage(notice, "bg-yellow-400 text-black", clearNotice)}
+      </div>
     </div>
   );
 };

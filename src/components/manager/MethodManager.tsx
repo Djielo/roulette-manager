@@ -204,7 +204,7 @@ const MethodManager: FC = () => {
             )}
           </div>
           {/* Colonnes de 5 méthodes, les suivantes en faisant défiler */}
-          <div className="bg-roulette-roi/30 border border-roulette-gold/30 rounded-lg p-4 court:p-2 grid grid-flow-col grid-rows-[repeat(5,auto)] auto-cols-[minmax(50%,max-content)] gap-y-2 court:gap-y-1 overflow-x-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-roulette-gold/80">
+          <div className="bg-roulette-roi/30 border border-roulette-gold/30 rounded-lg p-4 court:p-2 grid grid-flow-col grid-rows-[repeat(5,auto)] auto-cols-[minmax(max-content,50%)] gap-y-2 court:gap-y-1 overflow-x-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-roulette-gold/80">
             {getSortedMethods().map((method: Method) => (
               <div
                 key={method.id}
