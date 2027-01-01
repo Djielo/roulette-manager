@@ -4,6 +4,7 @@ import ChasseMethod from "./ChasseMethod";
 import ChevauxMethod from "./ChevauxMethod";
 import SDCMethod from "./SDCMethod";
 import SixainsMethod from "./SixainsMethod";
+import YantraMethod from "./YantraMethod";
 import { PanelProps } from "./types";
 
 // Panneau de chaque méthode
@@ -13,4 +14,5 @@ export const PANELS: Record<string, FC<PanelProps>> = {
   sixains: SixainsMethod,
   chevaux: ChevauxMethod,
   booster: BoosterMethod,
+  yantra: YantraMethod,
 };

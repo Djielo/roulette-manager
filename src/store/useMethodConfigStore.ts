@@ -17,6 +17,9 @@ const DEFAULT_METHOD_CONFIG: MethodConfig = {
   martingale: 'progressive',
   risk: 'bas',
   videoProgression: true,
+  yantraBets: 'pleins',
+  yantraGrid: 3,
+  yantraTours: 5,
   isConfigured: false,
 };
 

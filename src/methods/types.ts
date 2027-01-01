@@ -12,6 +12,7 @@ export interface MethodEngine {
   next: (number: number) => void; // Un numéro vient de sortir
   observe: () => void; // Un numéro est sorti sans être joué
   getMaxBets: () => number; // Emplacements à couvrir au maximum par tour
+  isEuropeanOnly?: boolean; // Ne se joue pas sur la table américaine
   isReady?: () => boolean; // Semi-automatique : peut se lancer
   getTarget?: () => number; // Bénéfice à atteindre ; sinon le moindre suffit
   isFinished?: () => boolean; // Fin propre à la méthode, même sans bénéfice

@@ -8,6 +8,7 @@ import { useMethodCapitalStore } from "./useMethodCapitalStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
 import { useSdcStore } from "./useSdcStore";
 import { useSixainsStore } from "./useSixainsStore";
+import { useYantraStore } from "./useYantraStore";
 
 // Tout l'état du jeu est gardé dans le navigateur à chaque changement, puis
 // remis en place à l'ouverture : une coupure ne fait rien perdre.
@@ -23,6 +24,7 @@ const STORES: Record<string, StoreApi<object>> = {
   sixains: useSixainsStore,
   chevaux: useChevauxStore,
   booster: useBoosterStore,
+  yantra: useYantraStore,
 };
 
 const restore = () => {

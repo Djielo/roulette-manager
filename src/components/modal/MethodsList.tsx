@@ -3,6 +3,7 @@ import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea
 
 import { getEngine } from '../../methods'
 import { Method } from '../../types/methodsTypes'
+import { useSettingsStore } from '../../store/useSettingsStore'
 import { useRouletteStore } from '../../store/useRouletteStore'
 import { formatEuros } from '../../utils/rouletteUtils'
 
@@ -21,7 +22,11 @@ const MethodsList: FC<MethodsListProps> = ({ onConfigure }) => {
     setPendingMethods,
   } = useRouletteStore();
 
+  const doubleZero = useSettingsStore((state) => state.doubleZero);
+
   const sortedMethods = getSortedMethods();
+  const isBlocked = (id: string) =>
+    doubleZero && Boolean(getEngine(id).isEuropeanOnly);
 
   const handleToggleMethod = (id: string) => {
     const isSelected = pendingMethods.includes(id);
@@ -76,14 +81,20 @@ const MethodsList: FC<MethodsListProps> = ({ onConfigure }) => {
                     <label className="flex items-center gap-2 text-white">
                       <input
                         type="checkbox"
-                        disabled={sessionLocked}
+                        disabled={
+                          sessionLocked ||
+                          (isBlocked(method.id) &&
+                            !pendingMethods.includes(method.id))
+                        }
                         checked={pendingMethods.includes(method.id)}
                         onChange={() => handleToggleMethod(method.id)}
                         className="rounded border-roulette-gold/30"
                       />
                       <span>{method.name}</span>
                       <span className="text-white/50 text-sm">
-                        jusqu'à {getEngine(method.id).getMaxBets()} mises
+                        {isBlocked(method.id)
+                          ? "table européenne seulement"
+                          : `jusqu'à ${getEngine(method.id).getMaxBets()} mises`}
                       </span>
                     </label>
 

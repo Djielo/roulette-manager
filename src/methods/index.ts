@@ -3,6 +3,7 @@ import { chasseEngine } from "../store/useChasseStore";
 import { chevauxEngine } from "../store/useChevauxStore";
 import { sdcEngine } from "../store/useSdcStore";
 import { sixainsEngine } from "../store/useSixainsStore";
+import { yantraEngine } from "../store/useYantraStore";
 import { MethodEngine } from "./types";
 
 // Une fonction, car les stores s'importent entre eux au chargement
@@ -13,4 +14,5 @@ export const getEngine = (methodId: string): MethodEngine =>
     sixains: sixainsEngine,
     chevaux: chevauxEngine,
     booster: boosterEngine,
+    yantra: yantraEngine,
   }[methodId] as MethodEngine);

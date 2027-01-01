@@ -8,11 +8,16 @@ export interface Method {
 export type Martingale = 'progressive' | 'classique' | 'dalembert';
 export type RiskLevel = 'bas' | 'moyen' | 'haut';
 
+export type YantraBets = 'pleins' | 'carres' | 'both';
+
 export interface MethodConfig {
   betUnit: number;
   maxSixains: number; // SDC : sixains joués en même temps
   martingale: Martingale; // Tiers sur Sixains et sur Chevaux
   risk: RiskLevel; // Tiers sur Sixains et sur Chevaux
   videoProgression: boolean; // Tiers sur Chevaux : une pièce de plus par palier
+  yantraBets: YantraBets; // Yantra : ce qu'on mise sur chaque numéro trouvé
+  yantraGrid: number; // Yantra : grille 1 à 3
+  yantraTours: number; // Yantra : tours joués au maximum par partie
   isConfigured: boolean;
 }

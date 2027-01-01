@@ -1,6 +1,6 @@
 import { FC, useState } from 'react'
 import { useRouletteStore } from '../../store/useRouletteStore'
-import { Martingale, RiskLevel } from '../../types/methodsTypes'
+import { Martingale, RiskLevel, YantraBets } from '../../types/methodsTypes'
 import Field from '../shared/Field'
 import NumberField from '../shared/NumberField'
 
@@ -17,7 +17,8 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
   const [config, setConfig] = useState(getMethodConfig(methodId))
   const edit = (changes: Partial<typeof config>) => setConfig({ ...config, ...changes })
   const isVideo = methodId === 'chevaux' && config.videoProgression
-  const isValid = config.betUnit > 0 && config.maxSixains > 0
+  const isValid =
+    config.betUnit > 0 && config.maxSixains > 0 && config.yantraTours > 0
 
   // Chevrons : uniquement entre les méthodes cochées
   const index = pendingMethods.indexOf(methodId)
@@ -84,6 +85,40 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
                 className={inputStyle}
               />
             </Field>
+          )}
+
+          {methodId === 'yantra' && (
+            <>
+              <Field label="Mises">
+                <select
+                  value={config.yantraBets}
+                  onChange={(e) => edit({ yantraBets: e.target.value as YantraBets })}
+                  className={inputStyle}
+                >
+                  <option value="pleins">Pleins</option>
+                  <option value="carres">Carrés</option>
+                  <option value="both">Pleins et carrés</option>
+                </select>
+              </Field>
+              <Field label="Grille">
+                <select
+                  value={config.yantraGrid}
+                  onChange={(e) => edit({ yantraGrid: Number(e.target.value) })}
+                  className={inputStyle}
+                >
+                  <option value={1}>Grille 1 : Tangentielle</option>
+                  <option value={2}>Grille 2</option>
+                  <option value={3}>Grille 3 : Yantra</option>
+                </select>
+              </Field>
+              <Field label="Nombre de tours par partie, au maximum">
+                <NumberField
+                  value={config.yantraTours}
+                  onChange={(yantraTours) => edit({ yantraTours })}
+                  className={inputStyle}
+                />
+              </Field>
+            </>
           )}
 
           {['sixains', 'chevaux'].includes(methodId) && (

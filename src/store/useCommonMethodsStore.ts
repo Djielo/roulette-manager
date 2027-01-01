@@ -43,6 +43,7 @@ const DEFAULT_METHODS: Method[] = [
   { id: "sixains", name: "Tiers sur Sixains" },
   { id: "chevaux", name: "Tiers sur Chevaux" },
   { id: "booster", name: "Capital Booster" },
+  { id: "yantra", name: "Yantra" },
 ];
 
 const DEFAULT_STATE: StoreState = {

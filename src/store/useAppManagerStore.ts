@@ -3,7 +3,8 @@ import { useChasseStore } from "./useChasseStore";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodConfigStore } from "./useMethodConfigStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
-import { getWaitSeconds } from "./useSettingsStore";
+import { getWaitSeconds, useSettingsStore } from "./useSettingsStore";
+import { getEngine } from "../methods";
 import { formatEuros, round } from "../utils/rouletteUtils";
 
 export interface Capital {
@@ -424,11 +425,21 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       }
 
       const selected = methods.filter((m) => pendingMethods.includes(m.id));
+      const blocked = useSettingsStore.getState().doubleZero
+        ? selected.filter((m) => getEngine(m.id).isEuropeanOnly)
+        : [];
       const unconfigured = selected.filter(
         (m) => !methodConfigs[m.id]?.isConfigured
       );
       if (selected.length === 0) {
         add(SETUP_STEPS.session, "Choisissez au moins une méthode");
+      } else if (blocked.length > 0) {
+        add(
+          SETUP_STEPS.session,
+          `À décocher, ou passez sur la table européenne : ${blocked
+            .map((m) => m.name)
+            .join(", ")}`
+        );
       } else if (unconfigured.length > 0) {
         add(
           SETUP_STEPS.session,
