@@ -22,7 +22,7 @@ const merge = (bets: Bet[]): Bet[] => {
 
 // Le jeton est centré sur la ligne
 const EDGES = {
-  top: "left-1/2 top-0 -translate-x-1/2 -translate-y-1/2",
+  top: "left-1/2 top-0 -translate-x-1/2 -translate-y-[54%]", // La pointe reste au-dessus du numéro
   bottom: "left-1/2 bottom-0 -translate-x-1/2 translate-y-1/2",
   // Juste après le texte C1, C2, C3 : un gros montant s'étend vers l'extérieur
   right: "left-[calc(50%+0.75em+2px)] top-1/2 -translate-y-1/2",

@@ -33,11 +33,11 @@ const WIDE =
 // Une forme et une couleur par type de mise : la forme suffit à les distinguer,
 // même sans voir les couleurs
 const SHAPES: Record<BetType, Shape> = {
-  // Rond
+  // Maison renversée au toit arrondi, la pointe vers son numéro
   number: {
     color: "bg-jeton-plein",
-    size: SIDE,
-    rounded: "rounded-full",
+    size: "min-w-[clamp(0.75rem,3.5cqw,1.9rem)] h-[clamp(0.9rem,3.9cqw,2.1rem)] px-px pb-[0.5cqw]",
+    clip: "polygon(0% 35%, 2% 26%, 7% 18%, 15% 10%, 25% 5%, 37% 1%, 50% 0%, 63% 1%, 75% 5%, 85% 10%, 93% 18%, 98% 26%, 100% 35%, 100% 65%, 50% 100%, 0% 65%)",
     text: "text-white",
   },
   // Carré
