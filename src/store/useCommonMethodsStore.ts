@@ -47,6 +47,10 @@ const DEFAULT_METHODS: Method[] = [
   { id: "suiveuse", name: "Suiveuse Fétiches" },
   { id: "roby", name: "Roby" },
   { id: "onebot", name: "Onebot" },
+  { id: "clapton", name: "Clapton" },
+  { id: "neuveine", name: "Neuveine Doublons" },
+  { id: "stratus", name: "Chevaux-Stratus" },
+  { id: "mutual", name: "Mutual Systema" },
 ];
 
 const DEFAULT_STATE: StoreState = {

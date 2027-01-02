@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { getWinnings, isWinning } from "../methods/bets";
+import { getNet, isWinning } from "../methods/bets";
+import { ONEBOT_GRIDS } from "../methods/grids";
 import { Bet, MethodEngine } from "../methods/types";
 import { RiskLevel } from "../types/methodsTypes";
 import { getNeighbors, round } from "../utils/rouletteUtils";
@@ -42,58 +43,6 @@ const PLACES: Bet[] = [
   { type: "column", value: 2, amount: 0 },
 ];
 
-// Grilles dans leur ordre de priorité, une famille par ligne
-const GRIDS = [
-  [
-    [32, 14, 19, 21, 36],
-    [6, 13, 17, 33, 35],
-    [9, 14, 18, 19, 30],
-    [13, 6, 17, 20, 26],
-    [14, 9, 18, 32, 36],
-    [17, 6, 13, 24, 28],
-  ],
-  [
-    [18, 9, 14, 21, 23],
-    [19, 9, 21, 30, 32],
-    [20, 13, 24, 26, 33],
-    [21, 18, 19, 23, 32],
-    [23, 18, 21, 30, 36],
-    [24, 17, 20, 28, 33],
-  ],
-  [
-    [26, 13, 20, 28, 35],
-    [28, 17, 24, 26, 35],
-    [30, 9, 19, 23, 36],
-    [33, 6, 20, 24, 35],
-    [35, 6, 26, 28, 33],
-    [36, 14, 23, 30, 32],
-  ],
-  [
-    [1, 3, 5, 16, 27],
-    [2, 4, 10, 15, 29],
-    [3, 1, 7, 12, 27],
-    [4, 2, 8, 15, 22],
-    [5, 1, 7, 16, 25],
-    [7, 3, 5, 12, 25],
-  ],
-  [
-    [8, 4, 10, 11, 22],
-    [10, 2, 8, 11, 29],
-    [11, 8, 10, 15, 31],
-    [12, 3, 7, 16, 34],
-    [15, 2, 4, 11, 31],
-    [16, 1, 5, 12, 34],
-  ],
-  [
-    [22, 4, 8, 29, 31],
-    [25, 5, 7, 27, 34],
-    [27, 1, 3, 25, 34],
-    [29, 2, 10, 22, 31],
-    [31, 11, 15, 22, 29],
-    [34, 12, 16, 25, 27],
-  ],
-].map((rows) => [...rows, ...rows[0].map((_, i) => rows.map((row) => row[i]))]);
-
 const NEW_STAKES = { stakes: PLACES.map(() => 1), balance: 0 };
 const NEW_GAME = { ...NEW_STAKES, results: PLACES.map(() => 0), total: 0 };
 
@@ -108,7 +57,7 @@ const getConfig = () =>
 // Dernier numéro restant d'une ligne ou d'une colonne, dans la première grille
 // qui en a un
 const findLast = (barred: number[]): number | undefined =>
-  GRIDS.map((lines) =>
+  ONEBOT_GRIDS.map((lines) =>
     lines
       .map((line) => line.filter((n) => !barred.includes(n)))
       .filter((left) => left.length === 1)
@@ -139,10 +88,6 @@ const addFound = (tracks: Track[]): Track[] => {
 
 // Deux numéros peuvent se jouer en même temps, plus encore sans limite de tours
 const getMaxNumbers = () => (getConfig().isOnebotToProfit ? 25 : 10);
-
-// Gains moins mises d'un tour
-const getNet = (bets: Bet[], drawn: number): number =>
-  bets.reduce((sum, bet) => sum - bet.amount, getWinnings(bets, drawn));
 
 // Pièces sur chaque numéro : de quoi combler ce qui manque à la partie
 export const getNumberPieces = (): number => {

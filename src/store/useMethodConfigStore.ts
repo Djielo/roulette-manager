@@ -27,6 +27,8 @@ const DEFAULT_METHOD_CONFIG: MethodConfig = {
   robyRecovery: 'profit',
   onebotGames: 'both',
   isOnebotToProfit: false,
+  claptonGames: 'places',
+  neuveineGames: 'both',
   isConfigured: false,
 };
 
@@ -35,6 +37,9 @@ const DEFAULTS_BY_METHOD: Record<string, Partial<MethodConfig>> = {
   chevaux: { minGain: 20 },
   booster: { minGain: 30 },
   onebot: { isGainBased: true, risk: 'moyen' },
+  clapton: { isGainBased: true, risk: 'moyen' },
+  neuveine: { isGainBased: true, risk: 'moyen' },
+  mutual: { isGainBased: true, risk: 'bas' },
 };
 
 const getDefaultConfig = (methodId: string): MethodConfig => ({

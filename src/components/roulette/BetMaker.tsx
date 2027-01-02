@@ -4,6 +4,7 @@ import { formatNumber } from "../../utils/rouletteUtils";
 export type BetType =
   | "number"
   | "cheval"
+  | "chevalRangee"
   | "transversale"
   | "carre"
   | "sixain"
@@ -30,6 +31,12 @@ const SIDE =
 const WIDE =
   "min-w-[clamp(1.1rem,5.2cqw,2.8rem)] h-[clamp(0.65rem,3cqw,1.6rem)]";
 
+const CHEVAL: Shape = {
+  color: "bg-jeton-cheval",
+  size: SIDE,
+  rounded: "rounded-sm",
+};
+
 // Une forme et une couleur par type de mise : la forme suffit à les distinguer,
 // même sans voir les couleurs
 const SHAPES: Record<BetType, Shape> = {
@@ -41,7 +48,8 @@ const SHAPES: Record<BetType, Shape> = {
     text: "text-white",
   },
   // Carré
-  cheval: { color: "bg-jeton-cheval", size: SIDE, rounded: "rounded-sm" },
+  cheval: CHEVAL,
+  chevalRangee: CHEVAL,
   // Losange
   carre: {
     color: "bg-jeton-carre",

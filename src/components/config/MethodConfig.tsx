@@ -1,11 +1,30 @@
 import { FC, useState } from 'react'
 import { useRouletteStore } from '../../store/useRouletteStore'
-import { Martingale, OnebotGames, RiskLevel, RobyGap, RobyRecovery, YantraBets } from '../../types/methodsTypes'
+import { ClaptonGames, Martingale, NeuveineGames, OnebotGames, RiskLevel, RobyGap, RobyRecovery, YantraBets } from '../../types/methodsTypes'
 import Field from '../shared/Field'
 import NumberField from '../shared/NumberField'
 import { formatEuros } from '../../utils/rouletteUtils'
 
 const inputStyle = 'bg-roulette-roi text-white text-base p-2 rounded w-full'
+
+// Mises sans tenir compte du gain voulu, pour les méthodes qui laissent le choix
+const FIXED = {
+  label: 'Toujours 1 pièce',
+  text: 'On mise toujours 1 pièce sur chaque emplacement.',
+}
+const FILE_PROGRESSIONS: Record<string, { label: string; text: string }> = {
+  onebot: {
+    label: 'Celle du fichier',
+    text: 'Numéros : toujours 1 pièce. Rouge, Impair, douzaine et colonne : +1 pièce sur ce qui gagne, retour à 1 une fois les pertes remboursées.',
+  },
+  clapton: FIXED,
+  neuveine: FIXED,
+  stratus: {
+    label: 'Celle du fichier',
+    text: 'On mise 1, 1, 2 puis 4 pièces sur chaque cheval, et on revient à 1 dès que ça gagne.',
+  },
+  mutual: FIXED,
+}
 
 interface MethodConfigProps {
   methodId: string
@@ -172,6 +191,43 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
                   </select>
                 </Field>
               )}
+            </>
+          )}
+
+          {methodId === 'clapton' && (
+            <Field label="Ce qu'on joue">
+              <select
+                value={config.claptonGames}
+                onChange={(e) =>
+                  edit({ claptonGames: e.target.value as ClaptonGames })
+                }
+                className={inputStyle}
+              >
+                <option value="places">Carrés et chevaux</option>
+                <option value="numbers">Numéros pleins</option>
+                <option value="both">Tout ensemble</option>
+              </select>
+            </Field>
+          )}
+
+          {methodId === 'neuveine' && (
+            <Field label="Ce qu'on joue">
+              <select
+                value={config.neuveineGames}
+                onChange={(e) =>
+                  edit({ neuveineGames: e.target.value as NeuveineGames })
+                }
+                className={inputStyle}
+              >
+                <option value="doubles">Doublons</option>
+                <option value="transversales">Transversales</option>
+                <option value="both">Les deux ensemble</option>
+              </select>
+            </Field>
+          )}
+
+          {methodId in FILE_PROGRESSIONS && (
+            <>
               <Field label="Montée des mises">
                 <select
                   value={config.isGainBased ? config.risk : 'file'}
@@ -187,13 +243,15 @@ const MethodConfig: FC<MethodConfigProps> = ({ methodId, onClose, onNavigate }) 
                   <option value="bas">Selon le gain voulu, risque bas</option>
                   <option value="moyen">Selon le gain voulu, risque moyen</option>
                   <option value="haut">Selon le gain voulu, risque haut</option>
-                  <option value="file">Celle du fichier</option>
+                  <option value="file">
+                    {FILE_PROGRESSIONS[methodId].label}
+                  </option>
                 </select>
               </Field>
               <p className="text-white/70 text-sm">
                 {config.isGainBased
                   ? "Les mises montent quand on s'éloigne du gain voulu, et baissent quand on s'en rapproche."
-                  : "Numéros : toujours 1 pièce. Rouge, Impair, douzaine et colonne : +1 pièce sur ce qui gagne, retour à 1 une fois les pertes remboursées."}
+                  : FILE_PROGRESSIONS[methodId].text}
               </p>
             </>
           )}

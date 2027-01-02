@@ -4,6 +4,11 @@ import ChasseMethod from "./ChasseMethod";
 import ChevauxMethod from "./ChevauxMethod";
 import OnebotMethod from "./OnebotMethod";
 import RobyMethod from "./RobyMethod";
+import { clapton } from "../../store/useClaptonStore";
+import { neuveine } from "../../store/useNeuveineStore";
+import { stratus } from "../../store/useStratusStore";
+import { mutual } from "../../store/useMutualStore";
+import { createSignalPanel } from "./SignalPanel";
 import SDCMethod from "./SDCMethod";
 import SixainsMethod from "./SixainsMethod";
 import SuiveuseMethod from "./SuiveuseMethod";
@@ -21,4 +26,8 @@ export const PANELS: Record<string, FC<PanelProps>> = {
   suiveuse: SuiveuseMethod,
   roby: RobyMethod,
   onebot: OnebotMethod,
+  clapton: createSignalPanel(clapton),
+  neuveine: createSignalPanel(neuveine),
+  stratus: createSignalPanel(stratus),
+  mutual: createSignalPanel(mutual),
 };

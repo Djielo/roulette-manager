@@ -6,6 +6,10 @@ import { useChevauxStore } from "./useChevauxStore";
 import { useCommonMethodsStore } from "./useCommonMethodsStore";
 import { useMethodCapitalStore } from "./useMethodCapitalStore";
 import { useMethodManagerStore } from "./useMethodManagerStore";
+import { clapton } from "./useClaptonStore";
+import { neuveine } from "./useNeuveineStore";
+import { stratus } from "./useStratusStore";
+import { mutual } from "./useMutualStore";
 import { useOnebotStore } from "./useOnebotStore";
 import { useRobyStore } from "./useRobyStore";
 import { useSdcStore } from "./useSdcStore";
@@ -31,6 +35,10 @@ const STORES: Record<string, StoreApi<object>> = {
   suiveuse: useSuiveuseStore,
   roby: useRobyStore,
   onebot: useOnebotStore,
+  clapton: clapton.useStore,
+  neuveine: neuveine.useStore,
+  stratus: stratus.useStore,
+  mutual: mutual.useStore,
 };
 
 const restore = () => {

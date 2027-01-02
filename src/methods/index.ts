@@ -1,6 +1,10 @@
 import { boosterEngine } from "../store/useBoosterStore";
 import { chasseEngine } from "../store/useChasseStore";
 import { chevauxEngine } from "../store/useChevauxStore";
+import { clapton } from "../store/useClaptonStore";
+import { neuveine } from "../store/useNeuveineStore";
+import { stratus } from "../store/useStratusStore";
+import { mutual } from "../store/useMutualStore";
 import { onebotEngine } from "../store/useOnebotStore";
 import { robyEngine } from "../store/useRobyStore";
 import { sdcEngine } from "../store/useSdcStore";
@@ -21,4 +25,8 @@ export const getEngine = (methodId: string): MethodEngine =>
     suiveuse: suiveuseEngine,
     roby: robyEngine,
     onebot: onebotEngine,
+    clapton: clapton.engine,
+    neuveine: neuveine.engine,
+    stratus: stratus.engine,
+    mutual: mutual.engine,
   }[methodId] as MethodEngine);

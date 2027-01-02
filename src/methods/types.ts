@@ -1,8 +1,16 @@
 // Une mise posée sur le tapis pour le prochain numéro
 export type Bet = { amount: number } & (
   | {
-      type: "number" | "cheval" | "carre" | "sixain" | "dozen" | "column";
-      value: number; // Numéro (le plus petit d'un cheval ou carré), sixain (1 à 6), douzaine ou colonne (1 à 3)
+      type:
+        | "number"
+        | "cheval" // Deux numéros de deux rangées voisines (1-4)
+        | "chevalRangee" // Deux numéros de la même rangée (1-2), ou 0-2
+        | "transversale"
+        | "carre"
+        | "sixain"
+        | "dozen"
+        | "column";
+      value: number; // Plus petit numéro ; sixain de 1 à 6, douzaine et colonne de 1 à 3
     }
   | { type: "simple"; value: "ROUGE" | "IMPAIR" } // Texte de la case du tapis
 );

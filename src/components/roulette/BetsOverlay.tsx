@@ -1,12 +1,8 @@
 import { FC } from "react";
 import BetMarker from "./BetMaker";
-import type { Bet as MethodBet } from "../../methods/types";
+import type { Bet } from "../../methods/types";
 import { getZeros, useSettingsStore } from "../../store/useSettingsStore";
 import { getSixain, round } from "../../utils/rouletteUtils";
-
-type Bet =
-  | MethodBet
-  | { type: "transversale"; value: number; amount: number }; // Premier numéro
 
 // Un seul jeton par case : on additionne les mises posées au même endroit
 const merge = (bets: Bet[]): Bet[] => {
@@ -25,6 +21,20 @@ const EDGES = {
   bottom: "left-1/2 bottom-0 -translate-x-1/2 translate-y-1/2",
   // Juste après le texte C1, C2, C3 : un gros montant s'étend vers l'extérieur
   right: "left-[calc(50%+0.75em+2px)] top-1/2 -translate-y-1/2",
+};
+
+// Place d'un cheval ou d'un carré, en cases depuis le coin en haut à gauche
+const getSpot = ({ type, value }: Bet): { x: number; y: number } | null => {
+  if (type !== "cheval" && type !== "chevalRangee" && type !== "carre") {
+    return null;
+  }
+  if (value === 0) return { x: 0, y: 1.5 }; // 0-2
+  const row = Math.floor((value - 1) / 3); // Rangée de trois numéros
+  const middle = 2.5 - ((value - 1) % 3); // Milieu de la case du numéro
+  return {
+    x: type === "chevalRangee" ? row + 0.5 : row + 1,
+    y: type === "cheval" ? middle : middle - 0.5,
+  };
 };
 
 interface BetsOverlayProps {
@@ -82,43 +92,25 @@ const BetsOverlay: FC<BetsOverlayProps> = ({ bets: allBets }) => {
         ))}
       </div>
 
-      {/* Chevaux : sur la ligne entre deux numéros voisins (1-4, 2-5...) */}
-      <div className="col-span-12 col-start-2 row-start-1 row-span-3 grid grid-rows-3 gap-tapis">
-        {[3, 2, 1].map((first) => (
-          <div key={first} className="grid grid-cols-6 gap-tapis">
-            {Array.from({ length: 6 }, (_, i) => {
-              const bet = bets.find(
-                (b) => b.type === "cheval" && b.value === first + i * 6
-              );
-              return (
-                <div key={i} className="flex items-center justify-center">
-                  {bet && <BetMarker amount={bet.amount} type="cheval" />}
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-
-      {/* Carrés : au croisement de leurs quatre numéros */}
+      {/* Chevaux et carrés : sur la ligne, ou au croisement, de leurs numéros */}
       <div className="relative col-span-12 col-start-2 row-start-1 row-span-3">
-        {bets
-          .filter((bet) => bet.type === "carre")
-          .map((bet) => {
-            const value = Number(bet.value);
-            return (
+        {bets.map((bet) => {
+          const spot = getSpot(bet);
+          return (
+            spot && (
               <div
-                key={value}
+                key={`${bet.type}-${bet.value}`}
                 className="absolute -translate-x-1/2 -translate-y-1/2"
                 style={{
-                  left: `${(Math.floor((value - 1) / 3) + 1) * (100 / 12)}%`,
-                  top: `${value % 3 === 1 ? 200 / 3 : 100 / 3}%`,
+                  left: `${(spot.x * 100) / 12}%`,
+                  top: `${(spot.y * 100) / 3}%`,
                 }}
               >
-                <BetMarker amount={bet.amount} type="carre" />
+                <BetMarker amount={bet.amount} type={bet.type} />
               </div>
-            );
-          })}
+            )
+          );
+        })}
       </div>
 
       {/* Transversales (1-2-3, 4-5-6...) : sous le premier de leurs numéros */}
