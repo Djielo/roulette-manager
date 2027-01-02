@@ -71,9 +71,11 @@ export const useMethodManagerStore = create<StoreState & StoreActions>(
       }
     };
 
-    // Une fois le temps écoulé, on demande d'abord s'il faut continuer
+    // Une fois le temps écoulé, ou si le casino a l'air fermé au gain, on
+    // demande d'abord s'il faut continuer
     const placeBets = () => {
-      if (!useAppManagerStore.getState().askTimeUp()) putBets();
+      const { askTimeUp, askClosed } = useAppManagerStore.getState();
+      if (!askTimeUp() && !askClosed()) putBets();
     };
 
     const takeBetsBack = () => {

@@ -7,6 +7,7 @@ import MethodsList from "../modal/MethodsList";
 import PlayMode from "../modal/PlayMode";
 import TableChoice from "../roulette/TableChoice";
 import Field from "../shared/Field";
+import ClosedCasinoFields from "../settings/ClosedCasinoFields";
 import NumberField from "../shared/NumberField";
 import WaitCountdown from "../shared/WaitCountdown";
 import { formatEuros, formatPercent } from "../../utils/rouletteUtils";
@@ -30,6 +31,10 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
     setWaitMinutes,
     messageSeconds,
     setMessageSeconds,
+    closedTime,
+    setClosedTime,
+    closedLoss,
+    setClosedLoss,
     doubleZero,
   } = useSettingsStore();
   const waitSeconds = useWaitSeconds();
@@ -84,6 +89,12 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
     ["Table", getTableName(doubleZero)],
     ["Attente entre deux sessions", `${waitMinutes} min`],
     ["Durée des messages d'information", `${messageSeconds} s`],
+    [
+      "Casino fermé au gain",
+      closedTime >= 100
+        ? "pas d'alerte"
+        : `alerte après ${formatPercent(closedTime)} du temps`,
+    ],
   ];
 
   return (
@@ -184,6 +195,13 @@ const SetupModal: FC<{ onConfigure: (id: string) => void }> = ({
                   className={inputStyle}
                 />
               </Field>
+              <ClosedCasinoFields
+                duration={store.timer.duration}
+                time={closedTime}
+                onTimeChange={edit(setClosedTime)}
+                loss={closedLoss}
+                onLossChange={edit(setClosedLoss)}
+              />
             </div>
           )}
 

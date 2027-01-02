@@ -7,7 +7,8 @@ import {
 } from "../../utils/rouletteUtils";
 import ConfirmModal from "../shared/ConfirmModal";
 
-// Temps écoulé sans avoir atteint l'objectif ni la perte max
+// Temps écoulé sans avoir atteint l'objectif ni la perte max, ou casino qui a
+// l'air fermé au gain
 const TimeUpModal: FC = () => {
   const {
     capital,
@@ -19,6 +20,12 @@ const TimeUpModal: FC = () => {
   } = useAppManagerStore();
   const [mute, setMute] = useState(false);
   const isWarning = timeUpOpen === "warning";
+  const isClosed = timeUpOpen === "closed";
+  const title = isClosed
+    ? "Le casino a l'air fermé au gain"
+    : isWarning
+    ? "La session se termine bientôt"
+    : "Le temps est écoulé";
 
   const amount = Number(capital.evolution.amount.toFixed(2));
   const euros = formatEuros(Math.abs(amount));
@@ -47,7 +54,7 @@ const TimeUpModal: FC = () => {
 
   return (
     <ConfirmModal
-      title={isWarning ? "La session se termine bientôt" : "Le temps est écoulé"}
+      title={title}
       confirmLabel="Continuer à jouer"
       onConfirm={() => continueSession(mute)}
       cancelLabel="Arrêter la session"
@@ -58,8 +65,11 @@ const TimeUpModal: FC = () => {
         {!isWarning && limit && `, ${limit}`}.
       </p>
       <p>
-        La session s'arrêtera toute seule dans{" "}
-        {formatDuration(overtimeRemaining)}.
+        {isClosed
+          ? "Il vaut parfois mieux sortir et revenir plus tard. Aucune mise n'est posée pour l'instant."
+          : `La session s'arrêtera toute seule dans ${formatDuration(
+              overtimeRemaining
+            )}.`}
       </p>
       <p className="font-bold">
         {isWarning ? advice : "Voulez-vous continuer à jouer ?"}

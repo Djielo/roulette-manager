@@ -1,22 +1,37 @@
 import { FC, useState } from "react";
 import { useSettingsStore } from "../../store/useSettingsStore";
+import { useAppManagerStore } from "../../store/useAppManagerStore";
 import NumberField from "../shared/NumberField";
+import ClosedCasinoFields from "./ClosedCasinoFields";
 
 const SettingsModal: FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { waitMinutes, setWaitMinutes, messageSeconds, setMessageSeconds } =
-    useSettingsStore();
+  const {
+    waitMinutes,
+    setWaitMinutes,
+    messageSeconds,
+    setMessageSeconds,
+    closedTime,
+    setClosedTime,
+    closedLoss,
+    setClosedLoss,
+  } = useSettingsStore();
+  const { duration } = useAppManagerStore((state) => state.timer);
   const [value, setValue] = useState(waitMinutes);
   const [seconds, setSeconds] = useState(messageSeconds);
+  const [time, setTime] = useState(closedTime);
+  const [loss, setLoss] = useState(closedLoss);
 
   const handleSave = () => {
     setWaitMinutes(value);
     setMessageSeconds(seconds);
+    setClosedTime(time);
+    setClosedLoss(loss);
     onClose();
   };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-roulette-navy border-2 border-roulette-gold/30 p-6 rounded-lg w-96 max-w-[calc(100vw-2rem)]">
+      <div className="bg-roulette-navy border-2 border-roulette-gold/30 p-6 rounded-lg w-96 max-w-[calc(100vw-2rem)] max-h-[95vh] overflow-y-auto">
         <h3 className="text-xl text-roulette-gold mb-4">Paramètres</h3>
 
         <div className="mb-4">
@@ -40,6 +55,16 @@ const SettingsModal: FC<{ onClose: () => void }> = ({ onClose }) => {
             value={seconds}
             onChange={setSeconds}
             className="bg-roulette-roi text-white p-2 rounded w-full"
+          />
+        </div>
+
+        <div className="mb-4">
+          <ClosedCasinoFields
+            duration={duration}
+            time={time}
+            onTimeChange={setTime}
+            loss={loss}
+            onLossChange={setLoss}
           />
         </div>
 

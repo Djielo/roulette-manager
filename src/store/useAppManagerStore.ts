@@ -67,12 +67,13 @@ export interface StoreState {
   pauseLeft: number; // Pause encore disponible, hors pause en cours (ms)
   pauseRemaining: number; // Affichage du décompte de la pause (secondes)
   // Temps écoulé : on demande s'il faut continuer, puis on avertit une fois de
-  // la fin toute proche
-  timeUpOpen: "ask" | "warning" | null;
+  // la fin toute proche. « closed » : le casino a l'air fermé au gain.
+  timeUpOpen: "ask" | "warning" | "closed" | null;
   overtimeWarned: boolean;
   riskyStake: number | null; // Mises à confirmer : elles dépassent la perte max
   overtimeRemaining: number; // Temps supplémentaire restant (secondes)
   timeUpMuted: boolean; // Ne plus le demander pendant cette session
+  closedMuted: boolean; // Pareil pour l'alerte « casino fermé au gain »
   validationErrors: string[];
   notice: string | null; // Message d'information (fin de session, etc.)
   setupStep: number | null; // Étape affichée, null = fenêtre fermée
@@ -89,6 +90,7 @@ export interface StoreActions {
   pause: () => void;
   endPause: () => void;
   askTimeUp: () => boolean;
+  askClosed: () => boolean;
   continueSession: (mute: boolean) => void;
   stopSession: (reason: StopReason) => void;
   checkLimits: () => boolean;
@@ -155,6 +157,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
     riskyStake: null,
     overtimeRemaining: MAX_OVERTIME / 1000,
     timeUpMuted: false,
+    closedMuted: false,
     validationErrors: [],
     notice: null,
     setupStep: SETUP_STEPS.capital, // La préparation s'ouvre à chaque arrivée
@@ -220,6 +223,7 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
         riskyStake: null,
         overtimeRemaining: MAX_OVERTIME / 1000,
         timeUpMuted: false,
+        closedMuted: false,
         timer: {
           ...timer,
           remaining: timer.duration * 60,
@@ -288,8 +292,36 @@ export const useAppManagerStore = create<StoreState & StoreActions>(
       return true;
     },
 
+    // On joue depuis un moment et on reste autour de 0 : le casino a l'air fermé
+    // au gain. Demandé avant de poser de nouvelles mises ; renvoie true si la
+    // fenêtre est affichée.
+    askClosed: () => {
+      const { isPlaying, pausedAt, timer, capital, limits, closedMuted } = get();
+      const { closedTime, closedLoss } = useSettingsStore.getState();
+      const left = (timer.endsAt - (pausedAt ?? Date.now())) / 60000;
+      const isTooSoon = timer.duration - left < (timer.duration * closedTime) / 100;
+      if (!isPlaying || closedMuted || isTooSoon || left <= 0) return false;
+
+      const hasPlayed =
+        useMethodManagerStore.getState().running.some((g) => g.playedTours > 0) ||
+        Object.keys(useCommonMethodsStore.getState().sessionStats).length > 0;
+      // Au-delà de la moitié de l'objectif, on est bien parti pour l'atteindre
+      const evolution = Number(capital.evolution.percentage.toFixed(6));
+      const isNearZero =
+        evolution >= -closedLoss && evolution < limits.targetProfit / 2;
+      if (!hasPlayed || !isNearZero) return false;
+      set({ timeUpOpen: "closed" });
+      return true;
+    },
+
     continueSession: (mute) => {
-      set({ timeUpOpen: null, timeUpMuted: get().timeUpMuted || mute });
+      const { timeUpOpen, timeUpMuted, closedMuted } = get();
+      const isClosed = timeUpOpen === "closed";
+      set({
+        timeUpOpen: null,
+        timeUpMuted: timeUpMuted || (mute && !isClosed),
+        closedMuted: closedMuted || (mute && isClosed),
+      });
       useMethodManagerStore.getState().putBets();
     },
 

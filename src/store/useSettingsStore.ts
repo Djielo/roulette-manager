@@ -6,6 +6,12 @@ interface SettingsStore {
   setWaitMinutes: (value: number) => void;
   messageSeconds: number; // Durée d'affichage des messages d'information
   setMessageSeconds: (value: number) => void;
+  // Alerte « casino fermé au gain » : à partir de quelle part du temps de la
+  // session, et avec quelle perte au maximum (% du capital)
+  closedTime: number;
+  setClosedTime: (value: number) => void;
+  closedLoss: number;
+  setClosedLoss: (value: number) => void;
   doubleZero: boolean; // Table à deux zéros (0 et 00), sinon un seul 0
   setDoubleZero: (value: boolean) => void;
 }
@@ -18,6 +24,10 @@ export const useSettingsStore = create<SettingsStore>()(
       setWaitMinutes: (waitMinutes) => set({ waitMinutes }),
       messageSeconds: 6,
       setMessageSeconds: (messageSeconds) => set({ messageSeconds }),
+      closedTime: 50,
+      setClosedTime: (closedTime) => set({ closedTime }),
+      closedLoss: 2,
+      setClosedLoss: (closedLoss) => set({ closedLoss }),
       doubleZero: true,
       setDoubleZero: (doubleZero) => set({ doubleZero }),
     }),
